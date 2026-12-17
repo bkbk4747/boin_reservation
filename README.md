@@ -11,7 +11,7 @@
 
 - 포스터 QR은 학생용 주소로 만듭니다(선생님 화면 → 설정 → QR 코드 내려받기).
 - 학생이 신청번호로 상태를 보는 화면(`/status`)은 학생용 페이지 안의 "신청번호로 확인하기" 링크로 들어갑니다.
-- 선생님은 **아이디 + 비밀번호**로 로그인합니다. 계정은 관리 담당자가 만들어 드립니다([계정 만들기·테스트·인계](docs/account-setup.md)).
+- 선생님용 주소 하나로 **상담 선생님**과 **관리 담당자**가 함께 로그인합니다(아이디 + 비밀번호). 관리 담당자는 계정만 관리하고 상담 내용은 볼 수 없습니다([계정 만들기·테스트·인계](docs/account-setup.md)).
 
 - 스택: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS, pg_cron) · Vercel
 - 선생님용 사용 안내: [docs/teacher-guide.md](docs/teacher-guide.md)
@@ -24,7 +24,7 @@
 | 이름 · 학년/반 · 희망 일시(선택지) · 주제(선택) · 하고 싶은 말(선택) | `components/request-form.tsx` |
 | 완료 화면에 신청번호 + 긴급 안내(Wee Class / 1388 / 109) | 무작위 8자리 신청번호, `tel:` 링크 |
 | 학생은 남의 신청을 못 봄 | 테이블 직접 접근 차단, 함수 4개만 공개 (아래 보안 구조) |
-| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | 아이디 로그인, 관리 담당자가 계정 생성 → 첫 로그인 때 비밀번호 변경 강제([docs/account-setup.md](docs/account-setup.md)) |
+| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | 아이디 로그인, 관리 담당자가 사이트의 **계정 관리**에서 계정 생성·초기화 → 첫 로그인 때 비밀번호 변경 강제([docs/account-setup.md](docs/account-setup.md)) |
 | 최신순 목록 · 상세 · 상태 3단계 · 메모 · 날짜/안 읽음 필터 · 삭제 | `components/admin/requests-panel.tsx` |
 | 새 신청 이메일 알림 | `app/api/requests/route.ts` → Resend. 메일엔 학생 정보 없이 링크만 |
 | 완료 건 자동 삭제 / 일괄 삭제 | `pg_cron` 매일 03:00 KST, 보관 기간은 설정에서 변경 / 일괄 삭제 버튼 |
@@ -36,7 +36,8 @@
 
 - 학생(anon 키)은 어떤 테이블도 직접 읽거나 쓰지 못합니다. 실행 가능한 함수는 `get_public_settings`, `get_available_slots`, `create_request`, `get_request_status` 네 개뿐입니다.
 - `get_request_status`는 신청번호가 정확히 맞을 때 **상태와 희망 일시만** 돌려줍니다. 신청번호는 혼동 문자를 뺀 31자 × 8자리(약 8,500억 가지)라 순서대로 대입해 남의 신청을 찾을 수 없습니다.
-- 로그인만으로는 관리자가 아닙니다. `admin_users`에 등록되고 **첫 비밀번호 변경까지 마친** 계정만 RLS를 통과합니다.
+- 로그인만으로는 권한이 없습니다. `admin_users`에 **상담 선생님** 역할로 등록되고 **첫 비밀번호 변경까지 마친** 계정만 상담 데이터 RLS를 통과합니다. **관리 담당자** 역할은 상담 데이터를 볼 수 없습니다.
+- 계정 생성·초기화·삭제는 서버(`/api/admin/accounts`)만 Supabase secret key로 처리합니다. 서버는 요청자의 로그인 토큰으로 DB에서 '관리 담당자'인지 확인한 뒤에만 동작합니다. secret key는 Vercel 서버 환경변수에만 있습니다.
 - 선생님도 학생이 쓴 내용(이름·학년·내용 등)은 수정할 수 없고 상태·메모·읽음 표시만 바꿀 수 있습니다(컬럼 단위 권한).
 - 같은 시간 칸에 동시에 신청이 몰려도 advisory lock으로 정원을 넘지 않습니다.
 - 모든 페이지에 `noindex`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`를 적용합니다.
@@ -46,7 +47,7 @@
 ### 1. Supabase
 1. 새 프로젝트 생성, Region은 **Northeast Asia (Seoul)**.
 2. SQL Editor에서 `supabase/migrations/` 파일을 이름 순서대로 실행합니다.
-3. 공개 가입을 끄고 선생님 계정을 직접 만듭니다: [계정 만들기·테스트·인계](docs/account-setup.md).
+3. 공개 가입을 끄고, 첫 관리 담당자 계정 등록과 `SUPABASE_SECRET_KEY` 설정을 합니다: [계정 만들기·테스트·인계](docs/account-setup.md).
 4. (선택) 구글 로그인: Authentication → Providers → Google 설정 후 `NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN=true`. 구글 로그인 계정도 위 SQL로 등록해야 들어올 수 있습니다.
 5. Authentication → URL Configuration의 Site URL을 배포 주소로 설정합니다.
 6. 선생님 화면 **상담 시간** 탭에서 요일별 상담 시각을 등록합니다(등록 전에는 학생이 고를 시간이 없습니다).
@@ -74,4 +75,5 @@ GitHub 저장소를 Vercel에 연결하고 환경변수를 넣으면 `main` push
 - Supabase 무료 요금제는 약 1주일간 활동이 없으면 프로젝트가 일시정지됩니다. 선생님께 고지하고(선생님 화면 설정 탭과 안내서에 적어 둠), 정지되면 대시보드에서 Restore 합니다.
 
 ## 이 프로젝트의 한계 (알고 쓰기)
-- **관리 담당자(개발자)는 Supabase 프로젝트 소유자라서 선생님 비밀번호와 무관하게 대시보드로 상담 데이터에 접근할 수 있습니다.** 비밀번호 변경은 임시 비밀번호 유출을 막을 뿐, 이 접근은 막지 못합니다. 단기(일회용) 운영을 전제로 감수한 한계입니다.
+- **관리 담당자(개발자)는 사이트에서는 상담 내용을 볼 수 없지만, Supabase 프로젝트 소유자라서 대시보드로는 상담 데이터에 접근할 수 있습니다.** 역할 분리·비밀번호 변경 강제는 사이트 경로와 임시 비밀번호 유출을 막을 뿐, 이 접근은 막지 못합니다. 단기(일회용) 운영을 전제로 감수한 한계입니다.
+- 서버에 Supabase secret key가 있으므로, 계정 관리 API에 결함이 생기면 영향이 큽니다. 기능을 최소화하고 권한 확인을 DB 기준으로 하지만 위험이 0은 아닙니다.

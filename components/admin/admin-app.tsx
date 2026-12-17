@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
+import { AccountsPanel } from "@/components/admin/accounts-panel";
 import { PasswordForm } from "@/components/admin/password-form";
 import { RequestsPanel } from "@/components/admin/requests-panel";
 import { SchedulePanel } from "@/components/admin/schedule-panel";
@@ -11,8 +12,9 @@ import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 
 // 선생님 계정은 관리 담당자가 Supabase 대시보드에서 만든다(공개 가입 없음).
 // 첫 로그인에는 비밀번호를 바꿔야 하며, 바꾸기 전에는 DB가 신청 조회를 막는다.
-type Gate = "checking" | "signed-out" | "not-teacher" | "needs-password" | "admin" | "error";
+type Gate = "checking" | "signed-out" | "not-teacher" | "needs-password" | "teacher" | "manager" | "error";
 type Tab = "requests" | "schedule" | "settings";
+type ManagerTab = "accounts" | "password";
 
 const googleEnabled = process.env.NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN === "true";
 
@@ -20,6 +22,7 @@ export function AdminApp() {
   const [gate, setGate] = useState<Gate>("checking");
   const [session, setSession] = useState<Session | null>(null);
   const [tab, setTab] = useState<Tab>("requests");
+  const [managerTab, setManagerTab] = useState<ManagerTab>("accounts");
 
   const evaluate = useCallback(async (next: Session | null) => {
     setSession(next);
@@ -29,7 +32,8 @@ export function AdminApp() {
     }
     const { data, error } = await getBrowserClient().rpc("get_admin_status");
     if (error) setGate("error");
-    else if (data === "ok") setGate("admin");
+    else if (data === "teacher") setGate("teacher");
+    else if (data === "manager") setGate("manager");
     else if (data === "needs_password_change") setGate("needs-password");
     else setGate("not-teacher");
   }, []);
@@ -91,18 +95,40 @@ export function AdminApp() {
     );
   }
 
+  const header = (
+    <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
+      <div>
+        <p className="text-sm font-bold text-[var(--brand)]">보인고 상담실</p>
+        <h1 className="text-2xl font-extrabold">{gate === "manager" ? "관리 담당자 화면" : "선생님 화면"}</h1>
+      </div>
+      <div className="flex items-center gap-3 text-sm">
+        <span className="hidden text-slate-500 sm:inline">{displayLoginId(session?.user.email)}</span>
+        <button type="button" onClick={signOut} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 font-semibold">로그아웃</button>
+      </div>
+    </header>
+  );
+
+  if (gate === "manager") {
+    return (
+      <div className="mx-auto max-w-3xl px-4 safe-top safe-bottom">
+        {header}
+        <p className="mb-4 rounded-xl bg-slate-100 px-4 py-3 text-sm leading-6 text-slate-600">
+          관리 담당자 계정은 계정만 관리해요. 학생 개인정보 보호를 위해 상담 신청 내용은 이 계정으로 볼 수 없어요.
+        </p>
+        <nav className="mb-4 grid grid-cols-2 gap-2" aria-label="메뉴">
+          {([["accounts", "계정 관리"], ["password", "내 비밀번호"]] as const).map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={managerTab === value} onClick={() => setManagerTab(value)}
+              className={`chip ${managerTab === value ? "chip-on" : ""}`}>{label}</button>
+          ))}
+        </nav>
+        {managerTab === "accounts" ? <AccountsPanel /> : <section className="card"><PasswordForm /></section>}
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-4 safe-top safe-bottom">
-      <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
-        <div>
-          <p className="text-sm font-bold text-[var(--brand)]">보인고 상담실</p>
-          <h1 className="text-2xl font-extrabold">선생님 화면</h1>
-        </div>
-        <div className="flex items-center gap-3 text-sm">
-          <span className="hidden text-slate-500 sm:inline">{displayLoginId(session?.user.email)}</span>
-          <button type="button" onClick={signOut} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 font-semibold">로그아웃</button>
-        </div>
-      </header>
+      {header}
 
       <nav className="mb-4 grid grid-cols-3 gap-2" aria-label="메뉴">
         {([

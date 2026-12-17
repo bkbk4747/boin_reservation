@@ -160,8 +160,38 @@ exception when insufficient_privilege then
   raise notice 'PASS: 일반 계정은 일괄 삭제 불가';
 end $$;
 
+do $$
+begin
+  assert public.get_admin_status() = 'none', 'FAIL: 일반 계정 상태가 none이 아님';
+  perform public.mark_password_changed();
+  raise exception 'FAIL: 일반 계정이 비밀번호 변경 표시를 함';
+exception when insufficient_privilege then
+  raise notice 'PASS: 일반 계정은 선생님 상태 none, 변경 표시 불가';
+end $$;
+
 -- ── 교사(관리자) ───────────────────────────
 set request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
+
+-- 첫 로그인: 비밀번호를 바꾸기 전에는 DB에서도 신청이 보이지 않는다.
+do $$
+declare n integer;
+begin
+  assert public.get_admin_status() = 'needs_password_change', 'FAIL: 변경 전 상태가 needs_password_change가 아님';
+  assert not public.is_admin(), 'FAIL: 변경 전인데 관리자로 판정';
+  select count(*) into n from public.requests;
+  assert n = 0, 'FAIL: 비밀번호 변경 전 선생님이 신청 ' || n || '건을 봄';
+  perform 1 from public.app_settings;
+  get diagnostics n = row_count;
+  assert n = 0, 'FAIL: 비밀번호 변경 전 설정이 보임';
+  raise notice 'PASS: 비밀번호 변경 전에는 선생님도 신청·설정 조회 불가';
+end $$;
+
+do $$
+begin
+  perform public.mark_password_changed();
+  assert public.get_admin_status() = 'ok', 'FAIL: 변경 후 상태가 ok가 아님';
+  raise notice 'PASS: 비밀번호 변경 후 선생님 권한 활성화';
+end $$;
 
 do $$
 declare

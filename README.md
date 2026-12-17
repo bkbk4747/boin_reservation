@@ -19,7 +19,7 @@
 | 이름 · 학년/반 · 희망 일시(선택지) · 주제(선택) · 하고 싶은 말(선택) | `components/request-form.tsx` |
 | 완료 화면에 신청번호 + 긴급 안내(Wee Class / 1388 / 109) | 무작위 8자리 신청번호, `tel:` 링크 |
 | 학생은 남의 신청을 못 봄 | 테이블 직접 접근 차단, 함수 4개만 공개 (아래 보안 구조) |
-| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | `/admin`에서 선생님 가입 → 관리 담당자 승인([docs/admin-approval.md](docs/admin-approval.md)) → `admin_users` 등록 |
+| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | 관리 담당자가 계정 생성 → 첫 로그인 때 비밀번호 변경 강제([docs/account-setup.md](docs/account-setup.md)) |
 | 최신순 목록 · 상세 · 상태 3단계 · 메모 · 날짜/안 읽음 필터 · 삭제 | `components/admin/requests-panel.tsx` |
 | 새 신청 이메일 알림 | `app/api/requests/route.ts` → Resend. 메일엔 학생 정보 없이 링크만 |
 | 완료 건 자동 삭제 / 일괄 삭제 | `pg_cron` 매일 03:00 KST, 보관 기간은 설정에서 변경 / 일괄 삭제 버튼 |
@@ -31,7 +31,7 @@
 
 - 학생(anon 키)은 어떤 테이블도 직접 읽거나 쓰지 못합니다. 실행 가능한 함수는 `get_public_settings`, `get_available_slots`, `create_request`, `get_request_status` 네 개뿐입니다.
 - `get_request_status`는 신청번호가 정확히 맞을 때 **상태와 희망 일시만** 돌려줍니다. 신청번호는 혼동 문자를 뺀 31자 × 8자리(약 8,500억 가지)라 순서대로 대입해 남의 신청을 찾을 수 없습니다.
-- 로그인만으로는 관리자가 아닙니다. `admin_users`에 등록된 계정만 RLS를 통과합니다.
+- 로그인만으로는 관리자가 아닙니다. `admin_users`에 등록되고 **첫 비밀번호 변경까지 마친** 계정만 RLS를 통과합니다.
 - 선생님도 학생이 쓴 내용(이름·학년·내용 등)은 수정할 수 없고 상태·메모·읽음 표시만 바꿀 수 있습니다(컬럼 단위 권한).
 - 같은 시간 칸에 동시에 신청이 몰려도 advisory lock으로 정원을 넘지 않습니다.
 - 모든 페이지에 `noindex`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`를 적용합니다.
@@ -41,8 +41,7 @@
 ### 1. Supabase
 1. 새 프로젝트 생성, Region은 **Northeast Asia (Seoul)**.
 2. SQL Editor에서 `supabase/migrations/` 파일을 이름 순서대로 실행합니다.
-3. 선생님이 `/admin`에서 **선생님 가입**을 하면, 관리 담당자가 [승인 절차](docs/admin-approval.md)대로 승인합니다.
-   - Supabase 기본 메일은 프로젝트 팀 멤버에게만 발송되므로, 외부 메일(SMTP)을 연결하기 전에는 **Authentication → Sign In / Providers → Email → Confirm email을 끕니다.** 승인 전 본인 확인으로 대신합니다.
+3. 공개 가입을 끄고 선생님 계정을 직접 만듭니다: [계정 만들기·테스트·인계](docs/account-setup.md).
 4. (선택) 구글 로그인: Authentication → Providers → Google 설정 후 `NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN=true`. 구글 로그인 계정도 위 SQL로 등록해야 들어올 수 있습니다.
 5. Authentication → URL Configuration의 Site URL을 배포 주소로 설정합니다.
 6. 선생님 화면 **상담 시간** 탭에서 요일별 상담 시각을 등록합니다(등록 전에는 학생이 고를 시간이 없습니다).
@@ -68,3 +67,6 @@ GitHub 저장소를 Vercel에 연결하고 환경변수를 넣으면 `main` push
 
 ## 운영 시 알아 둘 것
 - Supabase 무료 요금제는 약 1주일간 활동이 없으면 프로젝트가 일시정지됩니다. 선생님께 고지하고(선생님 화면 설정 탭과 안내서에 적어 둠), 정지되면 대시보드에서 Restore 합니다.
+
+## 이 프로젝트의 한계 (알고 쓰기)
+- **관리 담당자(개발자)는 Supabase 프로젝트 소유자라서 선생님 비밀번호와 무관하게 대시보드로 상담 데이터에 접근할 수 있습니다.** 비밀번호 변경은 임시 비밀번호 유출을 막을 뿐, 이 접근은 막지 못합니다. 단기(일회용) 운영을 전제로 감수한 한계입니다.

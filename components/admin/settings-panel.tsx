@@ -2,6 +2,7 @@
 
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { PasswordForm } from "@/components/admin/password-form";
 import { getBrowserClient } from "@/lib/supabase";
 import type { AppSettings } from "@/lib/types";
 
@@ -68,6 +69,12 @@ export function SettingsPanel() {
             <a href={qr} download="boin-counseling-qr.png" className="min-h-12 rounded-xl bg-[var(--brand)] px-5 py-3 font-bold text-white">PNG 내려받기</a>
           </div>
         )}
+      </section>
+
+      <section className="card">
+        <h2 className="text-lg font-bold">비밀번호 변경</h2>
+        <p className="mb-3 mt-1 text-sm text-slate-500">다른 곳에서 쓰지 않는 비밀번호를 권장해요.</p>
+        <PasswordForm />
       </section>
 
       <section className="card text-sm leading-6 text-slate-700">

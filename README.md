@@ -19,7 +19,7 @@
 | 이름 · 학년/반 · 희망 일시(선택지) · 주제(선택) · 하고 싶은 말(선택) | `components/request-form.tsx` |
 | 완료 화면에 신청번호 + 긴급 안내(Wee Class / 1388 / 109) | 무작위 8자리 신청번호, `tel:` 링크 |
 | 학생은 남의 신청을 못 봄 | 테이블 직접 접근 차단, 함수 4개만 공개 (아래 보안 구조) |
-| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | Supabase Auth + `admin_users` 화이트리스트 |
+| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | `/admin`에서 선생님 가입 → 관리 담당자 승인([docs/admin-approval.md](docs/admin-approval.md)) → `admin_users` 등록 |
 | 최신순 목록 · 상세 · 상태 3단계 · 메모 · 날짜/안 읽음 필터 · 삭제 | `components/admin/requests-panel.tsx` |
 | 새 신청 이메일 알림 | `app/api/requests/route.ts` → Resend. 메일엔 학생 정보 없이 링크만 |
 | 완료 건 자동 삭제 / 일괄 삭제 | `pg_cron` 매일 03:00 KST, 보관 기간은 설정에서 변경 / 일괄 삭제 버튼 |
@@ -41,12 +41,8 @@
 ### 1. Supabase
 1. 새 프로젝트 생성, Region은 **Northeast Asia (Seoul)**.
 2. SQL Editor에서 `supabase/migrations/` 파일을 이름 순서대로 실행합니다.
-3. **Authentication → Users → Add user**로 선생님 계정을 만든 뒤 등록합니다.
-   ```sql
-   insert into public.admin_users (user_id)
-   select id from auth.users where email = '선생님@이메일'
-   on conflict do nothing;
-   ```
+3. 선생님이 `/admin`에서 **선생님 가입**을 하면, 관리 담당자가 [승인 절차](docs/admin-approval.md)대로 승인합니다.
+   - Supabase 기본 메일은 프로젝트 팀 멤버에게만 발송되므로, 외부 메일(SMTP)을 연결하기 전에는 **Authentication → Sign In / Providers → Email → Confirm email을 끕니다.** 승인 전 본인 확인으로 대신합니다.
 4. (선택) 구글 로그인: Authentication → Providers → Google 설정 후 `NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN=true`. 구글 로그인 계정도 위 SQL로 등록해야 들어올 수 있습니다.
 5. Authentication → URL Configuration의 Site URL을 배포 주소로 설정합니다.
 6. 선생님 화면 **상담 시간** 탭에서 요일별 상담 시각을 등록합니다(등록 전에는 학생이 고를 시간이 없습니다).

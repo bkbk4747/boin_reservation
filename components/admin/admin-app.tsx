@@ -53,9 +53,16 @@ export function AdminApp() {
   if (gate === "not-admin") {
     return (
       <Centered>
-        <p className="font-bold">이 계정은 선생님 계정으로 등록되어 있지 않아요.</p>
-        <p className="mt-1 text-sm text-slate-500">{session?.user.email}</p>
-        <button type="button" onClick={signOut} className="mt-4 min-h-11 rounded-xl border border-slate-200 px-4 font-semibold">다른 계정으로 로그인</button>
+        <p className="text-sm font-bold text-[var(--brand)]">보인고 상담실</p>
+        <h1 className="mt-1 text-xl font-extrabold">승인을 기다리고 있어요</h1>
+        <p className="mt-3 text-[15px] leading-6 text-slate-600">
+          가입은 완료됐어요. 관리 담당자가 승인하면<br />상담 신청 목록을 볼 수 있어요.
+        </p>
+        <p className="mt-2 text-sm text-slate-500">{session?.user.email}</p>
+        <div className="mt-5 grid gap-2">
+          <button type="button" onClick={() => void evaluate(session)} className="btn-primary min-h-12 text-base">승인됐는지 다시 확인</button>
+          <button type="button" onClick={signOut} className="min-h-11 rounded-xl border border-slate-200 px-4 font-semibold">로그아웃</button>
+        </div>
       </Centered>
     );
   }
@@ -92,18 +99,61 @@ export function AdminApp() {
 }
 
 function Login() {
+  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordCheck, setPasswordCheck] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(event: React.FormEvent) {
+  function switchMode(next: "login" | "signup") {
+    setMode(next);
+    setError("");
+    setInfo("");
+  }
+
+  async function login(event: React.FormEvent) {
     event.preventDefault();
     setBusy(true);
     setError("");
     const { error: loginError } = await getBrowserClient().auth.signInWithPassword({ email: email.trim(), password });
-    if (loginError) setError("이메일 또는 비밀번호가 맞지 않아요.");
+    if (loginError) {
+      setError(loginError.code === "email_not_confirmed"
+        ? "이메일 확인이 아직 안 됐어요. 받은 메일의 확인 링크를 눌러 주세요."
+        : "이메일 또는 비밀번호가 맞지 않아요.");
+    }
     setBusy(false);
+  }
+
+  async function signup(event: React.FormEvent) {
+    event.preventDefault();
+    setError("");
+    setInfo("");
+    if (!name.trim()) return setError("이름을 적어 주세요.");
+    if (password.length < 8) return setError("비밀번호는 8자 이상으로 정해 주세요.");
+    if (password !== passwordCheck) return setError("비밀번호가 서로 달라요.");
+    setBusy(true);
+    const { data, error: signupError } = await getBrowserClient().auth.signUp({
+      email: email.trim(),
+      password,
+      options: { data: { name: name.trim() }, emailRedirectTo: `${window.location.origin}/admin` },
+    });
+    setBusy(false);
+    if (signupError) {
+      setError(signupError.code === "user_already_exists"
+        ? "이미 가입된 이메일이에요. 로그인해 주세요."
+        : signupError.code === "weak_password"
+          ? "비밀번호가 너무 쉬워요. 다른 비밀번호로 정해 주세요."
+          : "가입하지 못했어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    // 이메일 확인이 꺼져 있으면 바로 로그인되어 '승인 대기' 화면으로 넘어간다.
+    if (!data.session) {
+      setInfo("가입 신청이 접수됐어요. 받은 메일의 확인 링크를 누른 뒤 로그인해 주세요. 그다음 관리 담당자가 승인하면 이용할 수 있어요.");
+      setMode("login");
+    }
   }
 
   async function google() {
@@ -116,20 +166,39 @@ function Login() {
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-8">
       <p className="text-sm font-bold text-[var(--brand)]">보인고 상담실</p>
-      <h1 className="mt-1 text-2xl font-extrabold">선생님 로그인</h1>
-      <form onSubmit={submit} className="card mt-5 space-y-3">
+      <h1 className="mt-1 text-2xl font-extrabold">{mode === "login" ? "선생님 로그인" : "선생님 가입"}</h1>
+      {mode === "signup" && (
+        <p className="mt-2 text-sm leading-6 text-slate-600">가입 후 관리 담당자가 승인하면 상담 신청을 볼 수 있어요.</p>
+      )}
+
+      <form onSubmit={mode === "login" ? login : signup} className="card mt-5 space-y-3">
+        {mode === "signup" && (
+          <input className="field" autoComplete="name" placeholder="이름" maxLength={20} value={name} onChange={(event) => setName(event.target.value)} required />
+        )}
         <input className="field" type="email" autoComplete="username" placeholder="이메일" value={email} onChange={(event) => setEmail(event.target.value)} required />
-        <input className="field" type="password" autoComplete="current-password" placeholder="비밀번호" value={password} onChange={(event) => setPassword(event.target.value)} required />
+        <input className="field" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"}
+          placeholder={mode === "login" ? "비밀번호" : "비밀번호 (8자 이상)"} value={password} onChange={(event) => setPassword(event.target.value)} required />
+        {mode === "signup" && (
+          <input className="field" type="password" autoComplete="new-password" placeholder="비밀번호 확인" value={passwordCheck} onChange={(event) => setPasswordCheck(event.target.value)} required />
+        )}
         {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
-        <button type="submit" className="btn-primary" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>
-        {googleEnabled && (
+        {info && <p role="status" className="rounded-xl bg-blue-50 px-3 py-2 text-sm leading-6 text-blue-800">{info}</p>}
+        <button type="submit" className="btn-primary" disabled={busy}>
+          {busy ? "처리 중…" : mode === "login" ? "로그인" : "가입 신청"}
+        </button>
+        {mode === "login" && googleEnabled && (
           <button type="button" onClick={google} className="min-h-12 w-full rounded-2xl border border-slate-200 bg-white font-semibold">
             구글 계정으로 로그인
           </button>
         )}
       </form>
+
+      <button type="button" onClick={() => switchMode(mode === "login" ? "signup" : "login")}
+        className="mt-4 min-h-11 text-sm font-semibold text-[var(--brand)] underline underline-offset-4">
+        {mode === "login" ? "처음이신가요? 선생님 가입" : "이미 가입했어요. 로그인"}
+      </button>
     </main>
   );
 }

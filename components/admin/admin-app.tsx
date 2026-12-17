@@ -10,9 +10,9 @@ import { SettingsPanel } from "@/components/admin/settings-panel";
 import { displayLoginId, toLoginEmail } from "@/lib/login-id";
 import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 
-// 선생님 계정은 관리 담당자가 Supabase 대시보드에서 만든다(공개 가입 없음).
-// 첫 로그인에는 비밀번호를 바꿔야 하며, 바꾸기 전에는 DB가 신청 조회를 막는다.
-type Gate = "checking" | "signed-out" | "not-teacher" | "needs-password" | "teacher" | "manager" | "error";
+// 계정은 관리 담당자가 계정 관리 탭에서 만든다(공개 가입 없음). 첫 로그인 비밀번호 변경은 강제하지 않는다.
+// 권한(상담 선생님 / 관리 담당자)은 DB의 get_admin_status()로 판단한다.
+type Gate = "checking" | "signed-out" | "not-teacher" | "teacher" | "manager" | "error";
 type Tab = "requests" | "schedule" | "settings";
 type ManagerTab = "accounts" | "password";
 
@@ -34,7 +34,6 @@ export function AdminApp() {
     if (error) setGate("error");
     else if (data === "teacher") setGate("teacher");
     else if (data === "manager") setGate("manager");
-    else if (data === "needs_password_change") setGate("needs-password");
     else setGate("not-teacher");
   }, []);
 
@@ -79,22 +78,6 @@ export function AdminApp() {
       </Centered>
     );
   }
-  if (gate === "needs-password") {
-    return (
-      <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-8">
-        <p className="text-sm font-bold text-[var(--brand)]">보인고 상담실</p>
-        <h1 className="mt-1 text-2xl font-extrabold">비밀번호를 바꿔 주세요</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          처음 받은 임시 비밀번호는 다른 사람이 알고 있을 수 있어요.<br />선생님만 아는 비밀번호로 바꾸면 바로 이용할 수 있어요.
-        </p>
-        <div className="card mt-5">
-          <PasswordForm submitLabel="바꾸고 시작하기" onDone={() => void evaluate(session)} />
-        </div>
-        <button type="button" onClick={signOut} className="mt-4 min-h-11 text-sm font-semibold text-slate-500 underline underline-offset-4">로그아웃</button>
-      </main>
-    );
-  }
-
   const header = (
     <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
       <div>

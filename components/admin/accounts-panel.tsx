@@ -9,7 +9,6 @@ type Account = {
   id: string;
   loginId: string;
   role: "teacher" | "manager";
-  passwordChanged: boolean;
   lastSignInAt: string | null;
   createdAt: string;
   isSelf: boolean;
@@ -64,19 +63,19 @@ export function AccountsPanel() {
     const { ok, result } = await callApi("POST", { loginId, password, role });
     if (!ok) return setError(result.error ?? "계정을 만들지 못했어요.");
     setError("");
-    setNotice(`'${loginId.trim().toLowerCase()}' 계정을 만들었어요. 아이디와 임시 비밀번호를 직접 전달해 주세요. 첫 로그인 때 비밀번호를 바꾸게 돼요.`);
+    setNotice(`'${loginId.trim().toLowerCase()}' 계정을 만들었어요. 바로 로그인할 수 있어요.`);
     setLoginId("");
     setPassword("");
     void load();
   }
 
   async function resetPassword(account: Account) {
-    const temp = window.prompt(`'${account.loginId}'의 새 임시 비밀번호 (10자 이상)\n다음 로그인 때 본인 비밀번호로 바꾸게 돼요.`);
+    const temp = window.prompt(`'${account.loginId}'의 새 비밀번호 (10자 이상)`);
     if (!temp) return;
     const { ok, result } = await callApi("PATCH", { id: account.id, action: "reset_password", password: temp });
     if (!ok) return setError(result.error ?? "비밀번호를 바꾸지 못했어요.");
     setError("");
-    setNotice(`'${account.loginId}' 비밀번호를 초기화했어요. 임시 비밀번호를 직접 전달해 주세요.`);
+    setNotice(`'${account.loginId}' 비밀번호를 바꿨어요. 새 비밀번호로 로그인할 수 있어요.`);
     void load();
   }
 
@@ -123,14 +122,12 @@ export function AccountsPanel() {
                     {account.isSelf && <span className="ml-2 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">나</span>}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {ROLE_LABEL[account.role]} ·{" "}
-                    {account.passwordChanged ? "비밀번호 설정 완료" : <span className="font-semibold text-amber-700">첫 로그인 비밀번호 변경 대기</span>}
-                    {" · "}마지막 로그인 {account.lastSignInAt ? formatDateTime(account.lastSignInAt) : "없음"}
+                    {ROLE_LABEL[account.role]} · 마지막 로그인 {account.lastSignInAt ? formatDateTime(account.lastSignInAt) : "없음"}
                   </p>
                 </div>
                 {!account.isSelf && (
                   <div className="flex flex-wrap gap-1 text-sm">
-                    <button type="button" onClick={() => void resetPassword(account)} className="min-h-10 rounded-lg border border-slate-200 px-3 font-semibold">비밀번호 초기화</button>
+                    <button type="button" onClick={() => void resetPassword(account)} className="min-h-10 rounded-lg border border-slate-200 px-3 font-semibold">비밀번호 바꾸기</button>
                     <button type="button" onClick={() => void rename(account)} className="min-h-10 rounded-lg border border-slate-200 px-3 font-semibold">아이디 변경</button>
                     <button type="button" onClick={() => void remove(account)} className="min-h-10 rounded-lg px-3 font-semibold text-rose-600 hover:bg-rose-50">삭제</button>
                   </div>
@@ -154,7 +151,7 @@ export function AccountsPanel() {
         </p>
         <input className="field" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="아이디 (예: boinreservation)"
           value={loginId} onChange={(event) => setLoginId(event.target.value)} required />
-        <input className="field" type="text" autoComplete="off" placeholder="임시 비밀번호 (10자 이상)"
+        <input className="field" type="text" autoComplete="off" placeholder="비밀번호 (10자 이상)"
           value={password} onChange={(event) => setPassword(event.target.value)} required />
         <button type="submit" className="btn-primary min-h-12 text-base">계정 만들기</button>
         <p className="text-xs text-slate-400">내부적으로 아이디@{LOGIN_ID_DOMAIN} 형태로 저장돼요.</p>

@@ -54,7 +54,7 @@ export async function GET(request: Request) {
   const { admin, selfId } = guard;
 
   const { data: members, error } = await admin
-    .from("admin_users").select("user_id, role, password_changed_at, created_at").order("created_at");
+    .from("admin_users").select("user_id, role, created_at").order("created_at");
   if (error) return fail("계정 목록을 불러오지 못했어요.", 500);
 
   const accounts = await Promise.all((members ?? []).map(async (member) => {
@@ -63,7 +63,6 @@ export async function GET(request: Request) {
       id: member.user_id,
       loginId: displayLoginId(data.user?.email),
       role: member.role,
-      passwordChanged: Boolean(member.password_changed_at),
       lastSignInAt: data.user?.last_sign_in_at ?? null,
       createdAt: member.created_at,
       isSelf: member.user_id === selfId,
@@ -81,14 +80,14 @@ export async function POST(request: Request) {
   const email = typeof body.loginId === "string" ? toLoginEmail(body.loginId) : null;
   if (!email) return fail("아이디는 영문 소문자·숫자 3자 이상으로 정해 주세요.", 400);
   if (typeof body.password !== "string" || body.password.length < MIN_PASSWORD) {
-    return fail(`임시 비밀번호는 ${MIN_PASSWORD}자 이상이어야 해요.`, 400);
+    return fail(`비밀번호는 ${MIN_PASSWORD}자 이상이어야 해요.`, 400);
   }
   if (!ROLES.has(body.role)) return fail("역할을 선택해 주세요.", 400);
 
   const { data, error } = await admin.auth.admin.createUser({ email, password: body.password, email_confirm: true });
   if (error || !data.user) {
     if (error?.code === "email_exists" || error?.status === 422) return fail("이미 있는 아이디예요.", 409);
-    if (error?.code === "weak_password") return fail("임시 비밀번호가 너무 쉬워요.", 400);
+    if (error?.code === "weak_password") return fail("비밀번호가 너무 쉬워요.", 400);
     return fail("계정을 만들지 못했어요.", 500);
   }
 
@@ -112,12 +111,10 @@ export async function PATCH(request: Request) {
 
   if (body.action === "reset_password") {
     if (typeof body.password !== "string" || body.password.length < MIN_PASSWORD) {
-      return fail(`임시 비밀번호는 ${MIN_PASSWORD}자 이상이어야 해요.`, 400);
+      return fail(`비밀번호는 ${MIN_PASSWORD}자 이상이어야 해요.`, 400);
     }
     const { error } = await admin.auth.admin.updateUserById(member.user_id, { password: body.password });
-    if (error) return fail(error.code === "weak_password" ? "임시 비밀번호가 너무 쉬워요." : "비밀번호를 바꾸지 못했어요.", 400);
-    // 다음 로그인 때 다시 자기 비밀번호로 바꾸게 하고, 그 전까지는 DB가 권한을 닫는다.
-    await admin.from("admin_users").update({ password_changed_at: null }).eq("user_id", member.user_id);
+    if (error) return fail(error.code === "weak_password" ? "비밀번호가 너무 쉬워요." : "비밀번호를 바꾸지 못했어요.", 400);
     return NextResponse.json({ ok: true });
   }
 

@@ -5,7 +5,7 @@ import { getBrowserClient } from "@/lib/supabase";
 
 const MIN_LENGTH = 10;
 
-/** 비밀번호 변경. 성공하면 DB에 '변경 완료'를 표시해 선생님 권한을 연다. */
+/** 내 비밀번호 변경. */
 export function PasswordForm({ onDone, submitLabel = "비밀번호 변경" }: { onDone?: () => void; submitLabel?: string }) {
   const [password, setPassword] = useState("");
   const [check, setCheck] = useState("");
@@ -32,12 +32,9 @@ export function PasswordForm({ onDone, submitLabel = "비밀번호 변경" }: { 
           : "비밀번호를 바꾸지 못했어요. 다시 로그인한 뒤 시도해 주세요.");
       return;
     }
-    const { error: markError } = await client.rpc("mark_password_changed");
+    // 기록용(권한 판단에는 쓰지 않음). 실패해도 비밀번호 변경은 이미 끝났다.
+    await client.rpc("mark_password_changed");
     setBusy(false);
-    if (markError) {
-      setError("비밀번호는 바뀌었지만 확인 표시를 저장하지 못했어요. 새 비밀번호로 다시 로그인해 주세요.");
-      return;
-    }
     setPassword("");
     setCheck("");
     setNotice("비밀번호를 바꿨어요.");

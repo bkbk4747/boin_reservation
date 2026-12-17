@@ -6,6 +6,7 @@ import { PasswordForm } from "@/components/admin/password-form";
 import { RequestsPanel } from "@/components/admin/requests-panel";
 import { SchedulePanel } from "@/components/admin/schedule-panel";
 import { SettingsPanel } from "@/components/admin/settings-panel";
+import { displayLoginId, toLoginEmail } from "@/lib/login-id";
 import { getBrowserClient, isSupabaseConfigured } from "@/lib/supabase";
 
 // 선생님 계정은 관리 담당자가 Supabase 대시보드에서 만든다(공개 가입 없음).
@@ -69,7 +70,7 @@ export function AdminApp() {
     return (
       <Centered>
         <p className="font-bold">선생님 계정이 아니에요.</p>
-        <p className="mt-1 text-sm text-slate-500">{session?.user.email}</p>
+        <p className="mt-1 text-sm text-slate-500">{displayLoginId(session?.user.email)}</p>
         <button type="button" onClick={signOut} className="mt-4 min-h-11 rounded-xl border border-slate-200 px-4 font-semibold">로그아웃</button>
       </Centered>
     );
@@ -98,7 +99,7 @@ export function AdminApp() {
           <h1 className="text-2xl font-extrabold">선생님 화면</h1>
         </div>
         <div className="flex items-center gap-3 text-sm">
-          <span className="hidden text-slate-500 sm:inline">{session?.user.email}</span>
+          <span className="hidden text-slate-500 sm:inline">{displayLoginId(session?.user.email)}</span>
           <button type="button" onClick={signOut} className="min-h-10 rounded-xl border border-slate-200 bg-white px-3 font-semibold">로그아웃</button>
         </div>
       </header>
@@ -122,17 +123,22 @@ export function AdminApp() {
 }
 
 function Login() {
-  const [email, setEmail] = useState("");
+  const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    setBusy(true);
     setError("");
-    const { error: loginError } = await getBrowserClient().auth.signInWithPassword({ email: email.trim(), password });
-    if (loginError) setError("이메일 또는 비밀번호가 맞지 않아요.");
+    const email = toLoginEmail(loginId);
+    if (!email) {
+      setError("아이디를 확인해 주세요. (영문 소문자·숫자 3자 이상)");
+      return;
+    }
+    setBusy(true);
+    const { error: loginError } = await getBrowserClient().auth.signInWithPassword({ email, password });
+    if (loginError) setError("아이디 또는 비밀번호가 맞지 않아요.");
     setBusy(false);
   }
 
@@ -150,7 +156,8 @@ function Login() {
       <p className="text-sm font-bold text-[var(--brand)]">보인고 상담실</p>
       <h1 className="mt-1 text-2xl font-extrabold">선생님 로그인</h1>
       <form onSubmit={submit} className="card mt-5 space-y-3">
-        <input className="field" type="email" autoComplete="username" placeholder="이메일" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        <input className="field" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="아이디"
+          value={loginId} onChange={(event) => setLoginId(event.target.value)} required />
         <input className="field" type="password" autoComplete="current-password" placeholder="비밀번호" value={password} onChange={(event) => setPassword(event.target.value)} required />
         {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
         <button type="submit" className="btn-primary" disabled={busy}>{busy ? "로그인 중…" : "로그인"}</button>

@@ -2,11 +2,16 @@
 
 학생은 포스터 QR로 로그인 없이 상담을 신청하고, 선생님은 주소와 계정만으로 어디서나 신청을 확인·관리하는 사이트입니다.
 
-| 화면 | 주소 | 대상 |
-|---|---|---|
-| 상담 신청 | `/` | 학생 (QR) |
-| 신청 확인 | `/status` | 학생 (신청번호로 상태 조회) |
-| 선생님 화면 | `/admin` | 상담 선생님 (로그인 필요) |
+## 사이트 주소
+
+| 구분 | 주소 |
+|---|---|
+| 👩‍🎓 **학생용** (상담 신청 · 신청번호로 상태 확인) | **https://boin-reservation.vercel.app** |
+| 👩‍🏫 **선생님용** (신청 관리 · 상담 시간 · 설정) | **https://boin-reservation.vercel.app/admin** |
+
+- 포스터 QR은 학생용 주소로 만듭니다(선생님 화면 → 설정 → QR 코드 내려받기).
+- 학생이 신청번호로 상태를 보는 화면(`/status`)은 학생용 페이지 안의 "신청번호로 확인하기" 링크로 들어갑니다.
+- 선생님은 **아이디 + 비밀번호**로 로그인합니다. 계정은 관리 담당자가 만들어 드립니다([계정 만들기·테스트·인계](docs/account-setup.md)).
 
 - 스택: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS, pg_cron) · Vercel
 - 선생님용 사용 안내: [docs/teacher-guide.md](docs/teacher-guide.md)
@@ -19,7 +24,7 @@
 | 이름 · 학년/반 · 희망 일시(선택지) · 주제(선택) · 하고 싶은 말(선택) | `components/request-form.tsx` |
 | 완료 화면에 신청번호 + 긴급 안내(Wee Class / 1388 / 109) | 무작위 8자리 신청번호, `tel:` 링크 |
 | 학생은 남의 신청을 못 봄 | 테이블 직접 접근 차단, 함수 4개만 공개 (아래 보안 구조) |
-| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | 관리 담당자가 계정 생성 → 첫 로그인 때 비밀번호 변경 강제([docs/account-setup.md](docs/account-setup.md)) |
+| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | 아이디 로그인, 관리 담당자가 계정 생성 → 첫 로그인 때 비밀번호 변경 강제([docs/account-setup.md](docs/account-setup.md)) |
 | 최신순 목록 · 상세 · 상태 3단계 · 메모 · 날짜/안 읽음 필터 · 삭제 | `components/admin/requests-panel.tsx` |
 | 새 신청 이메일 알림 | `app/api/requests/route.ts` → Resend. 메일엔 학생 정보 없이 링크만 |
 | 완료 건 자동 삭제 / 일괄 삭제 | `pg_cron` 매일 03:00 KST, 보관 기간은 설정에서 변경 / 일괄 삭제 버튼 |

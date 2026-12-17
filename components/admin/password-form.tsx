@@ -48,7 +48,7 @@ export function PasswordForm({ onDone, submitLabel = "비밀번호 변경" }: { 
       <input className="field" type="password" autoComplete="new-password" placeholder="새 비밀번호 확인"
         value={check} onChange={(event) => setCheck(event.target.value)} required />
       {error && <p role="alert" className="text-sm text-rose-600">{error}</p>}
-      {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
+      {notice && <p role="status" className="text-sm text-[var(--brand-deep)]">{notice}</p>}
       <button type="submit" className="btn-primary min-h-12 text-base" disabled={busy}>{busy ? "바꾸는 중…" : submitLabel}</button>
     </form>
   );

@@ -106,29 +106,29 @@ export function AccountsPanel() {
         </p>
       )}
       {error && !missingSecret && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-rose-700">{error}</p>}
-      {notice && <p role="status" className="rounded-xl bg-blue-50 px-4 py-3 text-sm leading-6 text-blue-800">{notice}</p>}
+      {notice && <p role="status" className="rounded-xl bg-[var(--brand-soft)] px-4 py-3 text-sm leading-6 text-[var(--brand-deep)]">{notice}</p>}
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
-        <h2 className="px-5 pt-5 text-lg font-bold">계정 목록</h2>
-        {loading ? <p className="p-5 text-slate-500">불러오는 중…</p> : accounts.length === 0 ? (
-          <p className="p-5 text-slate-500">계정이 없어요.</p>
+      <section className="overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
+        <h2 className="font-display px-5 pt-5 text-lg font-bold">계정 목록</h2>
+        {loading ? <p className="p-5 text-[var(--muted)]">불러오는 중…</p> : accounts.length === 0 ? (
+          <p className="p-5 text-[var(--muted)]">계정이 없어요.</p>
         ) : (
-          <ul className="mt-2 divide-y divide-slate-100">
+          <ul className="mt-2 divide-y divide-[#ecefe7]">
             {accounts.map((account) => (
               <li key={account.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
-                <div className="min-w-0 flex-1">
+                <div className="w-full min-w-0 sm:w-auto sm:flex-1">
                   <p className="font-bold">
                     {account.loginId}
-                    {account.isSelf && <span className="ml-2 rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">나</span>}
+                    {account.isSelf && <span className="ml-2 rounded-md bg-[var(--panel)] px-2 py-0.5 text-xs font-semibold text-[var(--muted)]">나</span>}
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-[var(--muted)]">
                     {ROLE_LABEL[account.role]} · 마지막 로그인 {account.lastSignInAt ? formatDateTime(account.lastSignInAt) : "없음"}
                   </p>
                 </div>
                 {!account.isSelf && (
                   <div className="flex flex-wrap gap-1 text-sm">
-                    <button type="button" onClick={() => void resetPassword(account)} className="min-h-10 rounded-lg border border-slate-200 px-3 font-semibold">비밀번호 바꾸기</button>
-                    <button type="button" onClick={() => void rename(account)} className="min-h-10 rounded-lg border border-slate-200 px-3 font-semibold">아이디 변경</button>
+                    <button type="button" onClick={() => void resetPassword(account)} className="min-h-10 rounded-lg border border-[var(--line)] px-3 font-semibold">비밀번호 바꾸기</button>
+                    <button type="button" onClick={() => void rename(account)} className="min-h-10 rounded-lg border border-[var(--line)] px-3 font-semibold">아이디 변경</button>
                     <button type="button" onClick={() => void remove(account)} className="min-h-10 rounded-lg px-3 font-semibold text-rose-600 hover:bg-rose-50">삭제</button>
                   </div>
                 )}
@@ -139,14 +139,14 @@ export function AccountsPanel() {
       </section>
 
       <form onSubmit={create} className="card space-y-3">
-        <h2 className="text-lg font-bold">새 계정 만들기</h2>
+        <h2 className="font-display text-lg font-bold">새 계정 만들기</h2>
         <div className="grid grid-cols-2 gap-2">
           {(["teacher", "manager"] as const).map((value) => (
             <button key={value} type="button" aria-pressed={role === value} onClick={() => setRole(value)}
               className={`chip text-sm ${role === value ? "chip-on" : ""}`}>{ROLE_LABEL[value]}</button>
           ))}
         </div>
-        <p className="text-xs leading-5 text-slate-500">
+        <p className="text-xs leading-5 text-[var(--muted)]">
           {role === "teacher" ? "상담 신청을 보고 처리하는 계정이에요." : "계정만 관리하는 계정이에요. 상담 신청 내용은 볼 수 없어요."}
         </p>
         <input className="field" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="아이디 (예: boinreservation)"
@@ -154,7 +154,7 @@ export function AccountsPanel() {
         <input className="field" type="text" autoComplete="off" placeholder="비밀번호 (10자 이상)"
           value={password} onChange={(event) => setPassword(event.target.value)} required />
         <button type="submit" className="btn-primary min-h-12 text-base">계정 만들기</button>
-        <p className="text-xs text-slate-400">내부적으로 아이디@{LOGIN_ID_DOMAIN} 형태로 저장돼요.</p>
+        <p className="text-xs text-[#8b9386]">내부적으로 아이디@{LOGIN_ID_DOMAIN} 형태로 저장돼요.</p>
       </form>
     </div>
   );

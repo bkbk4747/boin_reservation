@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EmergencyNotice } from "@/components/emergency-notice";
+import { Hero, SectionTitle, SiteHeader } from "@/components/ui";
 import { PLACE, STATUSES, statusInfo } from "@/lib/constants";
 import { formatCode, formatDate, formatTime } from "@/lib/date";
 import { forgetCode, readCodes } from "@/lib/recent-codes";
@@ -64,52 +65,52 @@ export function StatusLookup() {
   const step = result ? STATUSES.findIndex((item) => item.value === result.status) : -1;
 
   return (
-    <main className="mx-auto max-w-lg space-y-4 px-4 safe-top safe-bottom">
-      <header className="px-1">
-        <Link href="/" className="text-sm font-semibold text-[var(--brand)]">← 상담 신청으로</Link>
-        <h1 className="mt-2 text-[26px] font-extrabold tracking-tight">신청 확인</h1>
-        <p className="mt-1 text-[15px] text-slate-600">신청번호로 선생님이 확인했는지 볼 수 있어요.</p>
-      </header>
+    <>
+      <SiteHeader />
+      <main className="mx-auto max-w-2xl space-y-8 px-5 safe-bottom">
+        <Hero title="신청 내역 확인" subtitle="신청번호로 선생님이 확인했는지 볼 수 있어요."
+          action={<Link href="/" className="link text-[16px]">← 상담 신청으로</Link>} />
 
-      <form className="card" onSubmit={(event) => { event.preventDefault(); void lookup(code); }}>
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">신청번호</span>
-          <input className="field font-mono text-xl uppercase tracking-widest" value={code} maxLength={9}
-            autoCapitalize="characters" autoComplete="off" placeholder="ABCD-1234"
-            onChange={(event) => setCode(event.target.value)} />
-        </label>
-        <button type="submit" className="btn-primary mt-3" disabled={loading}>{loading ? "확인 중…" : "확인하기"}</button>
-        {recent.length > 0 && (
-          <div className="mt-4">
-            <p className="text-xs text-slate-500">이 기기에서 신청한 번호</p>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {recent.map((item) => (
-                <button key={item} type="button" className="chip min-h-10 font-mono text-sm"
-                  onClick={() => { setCode(formatCode(item)); void lookup(item); }}>{formatCode(item)}</button>
-              ))}
+        <section aria-labelledby="lookup">
+          <SectionTitle id="lookup">신청번호</SectionTitle>
+          <form className="space-y-3" onSubmit={(event) => { event.preventDefault(); void lookup(code); }}>
+            <input className="field text-center font-mono text-xl tracking-[0.25em] uppercase" value={code} maxLength={9}
+              aria-label="신청번호" autoCapitalize="characters" autoComplete="off" placeholder="ABCD-1234"
+              onChange={(event) => setCode(event.target.value)} />
+            <button type="submit" className="btn-primary" disabled={loading}>{loading ? "확인 중…" : "확인하기"}</button>
+          </form>
+          {recent.length > 0 && (
+            <div className="mt-5">
+              <p className="text-sm text-[var(--muted)]">이 기기에서 신청한 번호</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {recent.map((item) => (
+                  <button key={item} type="button" className="chip min-h-10 font-mono text-sm tracking-wider"
+                    onClick={() => { setCode(formatCode(item)); void lookup(item); }}>{formatCode(item)}</button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
-      </form>
-
-      {message && <p role="alert" className="rounded-xl bg-slate-100 px-4 py-3 text-[15px] leading-6 text-slate-700">{message}</p>}
-
-      {result && info && (
-        <section className="card" aria-live="polite">
-          <p className="text-sm text-slate-500">{formatDate(result.slot_date)} {formatTime(result.slot_time)} · {PLACE}</p>
-          <p className="mt-2 text-2xl font-extrabold text-[var(--brand)]">{info.studentLabel}</p>
-          <p className="mt-1 text-[15px] text-slate-600">{info.studentDetail}</p>
-          <ol className="mt-5 grid grid-cols-3 gap-2 text-center text-xs font-semibold">
-            {STATUSES.map((item, index) => (
-              <li key={item.value} className={`rounded-lg py-2 ${index <= step ? "bg-[var(--brand)] text-white" : "bg-slate-100 text-slate-400"}`}>
-                {item.studentLabel.replace("선생님이 ", "")}
-              </li>
-            ))}
-          </ol>
+          )}
         </section>
-      )}
 
-      <EmergencyNotice compact />
-    </main>
+        {message && <p role="alert" className="panel px-5 py-4 text-[15px] leading-6">{message}</p>}
+
+        {result && info && (
+          <section className="card sm:p-7" aria-live="polite">
+            <p className="text-sm text-[var(--muted)]">{formatDate(result.slot_date)} {formatTime(result.slot_time)} · {PLACE}</p>
+            <p className="font-display mt-2 text-2xl font-extrabold text-[var(--brand-deep)]">{info.studentLabel}</p>
+            <p className="mt-1 text-[15px] text-[var(--muted)]">{info.studentDetail}</p>
+            <ol className="mt-6 grid grid-cols-3 gap-2 text-center text-[13px] sm:text-sm">
+              {STATUSES.map((item, index) => (
+                <li key={item.value} className={`rounded-lg py-2.5 ${index <= step ? "bg-[var(--brand)] font-bold text-white" : "bg-[var(--panel)] text-[var(--muted)]"}`}>
+                  {item.studentLabel.replace("선생님이 ", "")}
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        <EmergencyNotice />
+      </main>
+    </>
   );
 }

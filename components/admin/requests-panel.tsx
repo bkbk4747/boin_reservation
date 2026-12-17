@@ -11,7 +11,7 @@ type StatusFilter = "all" | StatusValue;
 const STATUS_STYLE: Record<StatusValue, string> = {
   new: "bg-rose-100 text-rose-700",
   checked: "bg-amber-100 text-amber-800",
-  done: "bg-emerald-100 text-emerald-700",
+  done: "bg-[var(--brand-soft)] text-[var(--brand-deep)]",
 };
 
 export function RequestsPanel() {
@@ -90,33 +90,33 @@ export function RequestsPanel() {
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <label className="flex items-center gap-2">희망 날짜
+          <label className="flex items-center gap-2 whitespace-nowrap">희망 날짜
             <input type="date" className="field min-h-10 w-auto py-1" value={date} onChange={(event) => setDate(event.target.value)} />
           </label>
           {date && <button type="button" className="text-[var(--brand)] underline" onClick={() => setDate("")}>날짜 해제</button>}
-          <button type="button" onClick={() => void load()} className="ml-auto min-h-10 rounded-xl border border-slate-200 px-3 font-semibold">새로고침</button>
+          <button type="button" onClick={() => void load()} className="ml-auto min-h-10 rounded-xl border border-[var(--line)] px-3 font-semibold">새로고침</button>
         </div>
       </section>
 
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-rose-700">{error}</p>}
 
-      <section className="overflow-hidden rounded-2xl bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
-        {loading ? <p className="p-5 text-slate-500">불러오는 중…</p> : items.length === 0 ? (
-          <p className="p-5 text-slate-500">조건에 맞는 신청이 없어요.</p>
+      <section className="overflow-hidden rounded-2xl border border-[var(--line)] bg-white">
+        {loading ? <p className="p-5 text-[var(--muted)]">불러오는 중…</p> : items.length === 0 ? (
+          <p className="p-5 text-[var(--muted)]">조건에 맞는 신청이 없어요.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-[#ecefe7]">
             {items.map((item) => (
               <li key={item.id}>
-                <button type="button" onClick={() => void open(item)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-slate-50">
+                <button type="button" onClick={() => void open(item)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-[var(--panel)]">
                   <span aria-label={item.read_at ? "읽음" : "안 읽음"} className={`mt-2 size-2 shrink-0 rounded-full ${item.read_at ? "bg-transparent" : "bg-rose-500"}`} />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <strong className={item.read_at ? "font-semibold" : "font-extrabold"}>{item.student_name}</strong>
-                      <span className="text-sm text-slate-500">{item.grade}학년 {item.class_no}반</span>
+                      <span className="text-sm text-[var(--muted)]">{item.grade}학년 {item.class_no}반</span>
                       <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${STATUS_STYLE[item.status]}`}>{statusInfo(item.status).label}</span>
                     </span>
-                    <span className="mt-1 block text-sm text-slate-700">희망 {formatDate(item.slot_date)} {formatTime(item.slot_time)} · {topicLabel(item.topic)}</span>
-                    <span className="mt-0.5 block text-xs text-slate-400">신청 {formatDateTime(item.created_at)}</span>
+                    <span className="mt-1 block text-sm text-[var(--ink)]">희망 {formatDate(item.slot_date)} {formatTime(item.slot_time)} · {topicLabel(item.topic)}</span>
+                    <span className="mt-0.5 block text-xs text-[#8b9386]">신청 {formatDateTime(item.created_at)}</span>
                   </span>
                 </button>
               </li>
@@ -185,22 +185,22 @@ function Detail({ item, onClose, onChanged, onDeleted }: {
   }
 
   return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center bg-slate-900/40 sm:items-center" onClick={onClose}>
+    <div className="fixed inset-0 z-20 flex items-end justify-center bg-[#1f2a1e]/40 sm:items-center" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="신청 상세"
         className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-5 safe-bottom sm:rounded-3xl"
         onClick={(event) => event.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold">{item.student_name} <span className="text-base font-semibold text-slate-500">{item.grade}학년 {item.class_no}반</span></h2>
-            <p className="mt-1 text-sm text-slate-500">신청번호 {formatCode(item.request_code)} · 신청 {formatDateTime(item.created_at)}</p>
+            <h2 className="text-xl font-extrabold">{item.student_name} <span className="text-base font-semibold text-[var(--muted)]">{item.grade}학년 {item.class_no}반</span></h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">신청번호 {formatCode(item.request_code)} · 신청 {formatDateTime(item.created_at)}</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="닫기" className="size-10 shrink-0 rounded-full bg-slate-100 text-lg">✕</button>
+          <button type="button" onClick={onClose} aria-label="닫기" className="size-10 shrink-0 rounded-full bg-[var(--panel)] text-lg">✕</button>
         </div>
 
-        <dl className="mt-4 space-y-2 rounded-2xl bg-slate-50 p-4 text-[15px]">
-          <div className="flex gap-3"><dt className="w-16 shrink-0 text-slate-500">희망</dt><dd className="font-semibold">{formatDate(item.slot_date, true)} {formatTime(item.slot_time)}</dd></div>
-          <div className="flex gap-3"><dt className="w-16 shrink-0 text-slate-500">주제</dt><dd>{topicLabel(item.topic)}</dd></div>
-          <div className="flex gap-3"><dt className="w-16 shrink-0 text-slate-500">하고 싶은 말</dt><dd className="whitespace-pre-wrap break-words">{item.message ?? "—"}</dd></div>
+        <dl className="mt-4 space-y-2 rounded-2xl bg-[var(--panel)] p-4 text-[15px]">
+          <div className="flex gap-3"><dt className="w-20 shrink-0 text-[var(--muted)]">희망</dt><dd className="font-semibold">{formatDate(item.slot_date, true)} {formatTime(item.slot_time)}</dd></div>
+          <div className="flex gap-3"><dt className="w-20 shrink-0 text-[var(--muted)]">주제</dt><dd>{topicLabel(item.topic)}</dd></div>
+          <div className="flex gap-3"><dt className="w-20 shrink-0 text-[var(--muted)]">하고 싶은 말</dt><dd className="whitespace-pre-wrap break-words">{item.message ?? "—"}</dd></div>
         </dl>
 
         <p className="mb-2 mt-5 text-sm font-bold">상태</p>
@@ -213,12 +213,12 @@ function Detail({ item, onClose, onChanged, onDeleted }: {
         </div>
 
         <label className="mt-5 block">
-          <span className="mb-2 block text-sm font-bold">선생님 메모 <span className="font-medium text-slate-400">(학생에게 보이지 않아요)</span></span>
+          <span className="mb-2 block text-sm font-bold">선생님 메모 <span className="font-medium text-[#8b9386]">(학생에게 보이지 않아요)</span></span>
           <textarea className="field min-h-28 py-3 leading-6" maxLength={2000} value={memo} onChange={(event) => setMemo(event.target.value)} />
         </label>
         <button type="button" onClick={saveMemo} className="btn-primary mt-2 min-h-12 text-base">메모 저장</button>
 
-        {notice && <p role="status" className="mt-3 text-sm text-slate-600">{notice}</p>}
+        {notice && <p role="status" className="mt-3 text-sm text-[var(--muted)]">{notice}</p>}
 
         <button type="button" onClick={remove} className="mt-5 min-h-11 w-full rounded-xl text-sm font-semibold text-rose-600 hover:bg-rose-50">이 신청 삭제</button>
       </div>

@@ -42,43 +42,43 @@ export function SettingsPanel() {
   return (
     <div className="space-y-4">
       <form onSubmit={save} className="card space-y-4">
-        <h2 className="text-lg font-bold">운영 설정</h2>
-        {!settings ? <p className="text-slate-500">불러오는 중…</p> : (
+        <h2 className="font-display text-lg font-bold">운영 설정</h2>
+        {!settings ? <p className="text-[var(--muted)]">불러오는 중…</p> : (
           <div className="grid gap-4 sm:grid-cols-2">
             {FIELDS.map((field) => (
               <label key={field.key} className="block text-sm">
                 <span className="font-semibold">{field.label}</span>
                 <input type="number" className="field mt-1" min={field.min} max={field.max} value={settings[field.key]}
                   onChange={(event) => setSettings({ ...settings, [field.key]: Number(event.target.value) })} required />
-                <span className="mt-1 block text-xs text-slate-500">{field.help}</span>
+                <span className="mt-1 block text-xs text-[var(--muted)]">{field.help}</span>
               </label>
             ))}
           </div>
         )}
-        {notice && <p role="status" className="text-sm text-slate-600">{notice}</p>}
+        {notice && <p role="status" className="text-sm text-[var(--muted)]">{notice}</p>}
         <button type="submit" className="btn-primary min-h-12 text-base" disabled={!settings}>저장</button>
       </form>
 
       <section className="card">
-        <h2 className="text-lg font-bold">포스터용 QR 코드</h2>
-        <p className="mt-1 text-sm text-slate-500">학생 신청 화면 주소: <span className="font-mono">{siteUrl}</span></p>
+        <h2 className="font-display text-lg font-bold">포스터용 QR 코드</h2>
+        <p className="mt-1 text-sm text-[var(--muted)]">학생 신청 화면 주소: <span className="font-mono">{siteUrl}</span></p>
         {qr && (
           <div className="mt-4 flex flex-wrap items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="학생 신청 화면 QR 코드" className="size-40 rounded-xl border border-slate-200" />
+            <img src={qr} alt="학생 신청 화면 QR 코드" className="size-40 rounded-xl border border-[var(--line)]" />
             <a href={qr} download="boin-counseling-qr.png" className="min-h-12 rounded-xl bg-[var(--brand)] px-5 py-3 font-bold text-white">PNG 내려받기</a>
           </div>
         )}
       </section>
 
       <section className="card">
-        <h2 className="text-lg font-bold">비밀번호 변경</h2>
-        <p className="mb-3 mt-1 text-sm text-slate-500">다른 곳에서 쓰지 않는 비밀번호를 권장해요.</p>
+        <h2 className="font-display text-lg font-bold">비밀번호 변경</h2>
+        <p className="mb-3 mt-1 text-sm text-[var(--muted)]">다른 곳에서 쓰지 않는 비밀번호를 권장해요.</p>
         <PasswordForm />
       </section>
 
-      <section className="card text-sm leading-6 text-slate-700">
-        <h2 className="text-lg font-bold text-slate-900">꼭 알아 두세요</h2>
+      <section className="card text-sm leading-6 text-[var(--ink)]">
+        <h2 className="font-display text-lg font-bold text-[var(--ink)]">꼭 알아 두세요</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>
             이 사이트의 데이터베이스(Supabase 무료 요금제)는 <strong>약 1주일 동안 아무도 쓰지 않으면 자동으로 일시정지</strong>될 수 있어요.

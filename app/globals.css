@@ -1,26 +1,47 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-gowun), "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: var(--font-noto), "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+/* 보인고 Wee Class 테마: 따뜻한 미색 바탕 + 숲 초록 */
 :root {
-  --brand: #1f4e9c;
+  --bg: #f7f7f2;
+  --ink: #1f2a1e;
+  --muted: #5d6759;
+  --line: #dde2d5;
+  --brand: #4a7748;
+  --brand-deep: #2f5a2e;
+  --brand-soft: #e9f0e4;
+  --sage: #a9bba5;
+  --panel: #eef0ea;
   color-scheme: light;
 }
 
 html, body {
-  background: #f4f6fb;
-  color: #0f172a;
+  background: var(--bg);
+  color: var(--ink);
   -webkit-text-size-adjust: 100%;
-  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  font-family: var(--font-sans);
+  word-break: keep-all; /* 한국어는 낱말 단위로 줄바꿈 */
+  overflow-x: clip;
 }
 
 input, textarea, select, button { font: inherit; }
 /* iOS 확대 방지: 입력칸 글자는 16px 이상 */
 input, textarea, select { font-size: 16px; }
 
-.safe-top { padding-top: max(env(safe-area-inset-top), 1.25rem); }
-.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 1.25rem); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-.card { @apply rounded-2xl bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]; }
-.chip { @apply min-h-12 rounded-xl border border-slate-200 bg-white px-3 text-[15px] font-semibold text-slate-700 transition active:scale-[0.98]; }
-.chip-on { @apply border-[var(--brand)] bg-[var(--brand)] text-white; }
-.btn-primary { @apply min-h-14 w-full rounded-2xl bg-[var(--brand)] px-5 text-[17px] font-bold text-white transition active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300; }
-.field { @apply min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 placeholder:text-slate-300 focus:border-[var(--brand)] focus:outline-none; }
+.safe-top { padding-top: max(env(safe-area-inset-top), 1.25rem); }
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 1.5rem); }
+
+.card { @apply rounded-2xl border border-[var(--line)] bg-white p-5 shadow-[0_1px_2px_rgba(31,42,30,0.04)]; }
+.panel { @apply rounded-2xl bg-[var(--panel)]; }
+.chip { @apply min-h-12 rounded-xl border border-[var(--line)] bg-white px-3 text-[15px] text-[var(--ink)] transition hover:border-[var(--sage)] active:scale-[0.98]; }
+.chip-on { @apply border-[var(--brand)] bg-[var(--brand)] font-bold text-white hover:border-[var(--brand)]; }
+.btn-primary { @apply font-display min-h-14 w-full rounded-2xl bg-[var(--brand)] px-5 text-[17px] font-bold text-white transition hover:bg-[var(--brand-deep)] active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[var(--sage)] disabled:text-white/90; }
+.btn-ghost { @apply min-h-11 rounded-xl border border-[var(--line)] bg-white px-4 font-semibold text-[var(--ink)] transition hover:border-[var(--sage)]; }
+.field { @apply min-h-12 w-full rounded-xl border border-[var(--line)] bg-white px-4 placeholder:text-[#a3aa9f] focus:border-[var(--brand)] focus:outline-none; }
+.link { @apply font-display font-bold text-[var(--brand-deep)] underline decoration-[1.5px] underline-offset-[6px]; }

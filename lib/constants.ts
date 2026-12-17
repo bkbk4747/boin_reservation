@@ -27,6 +27,11 @@ export function statusInfo(value: string) {
 
 export const WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"] as const; // ISO 1~7
 
+/** 상담 시간표: 월~금 × 9시~16시 시작(1교시 = 1시간). 선생님은 칸을 켜고 끄기만 한다. */
+export const SCHEDULE_WEEKDAYS = [1, 2, 3, 4, 5] as const;
+export const SCHEDULE_HOURS = [9, 10, 11, 12, 13, 14, 15, 16] as const;
+export const hourToSlotTime = (hour: number) => `${String(hour).padStart(2, "0")}:00:00`;
+
 export const MESSAGE_MAX = 1000;
 export const NAME_MAX = 20;
 

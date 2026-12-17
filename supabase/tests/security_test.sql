@@ -2,6 +2,15 @@
 \set ON_ERROR_STOP on
 
 -- 준비(관리자 권한으로): 모든 요일 10:00(정원 1), 11:00(정원 2) 운영, 교사 계정 1명 + 일반 계정 1명
+-- 기본 시간표(마이그레이션)가 월~금 9~16시 40칸을 넣었는지 확인한 뒤, 테스트용 시간표로 바꾼다.
+do $$
+begin
+  assert (select count(*) from public.availability_slots) = 40, 'FAIL: 기본 시간표가 40칸이 아님';
+  assert not exists (select 1 from public.availability_slots where weekday > 5 or slot_time < time '09:00' or slot_time > time '16:00' or capacity <> 1),
+    'FAIL: 기본 시간표 범위가 다름';
+  raise notice 'PASS: 기본 시간표 월~금 9~16시 40칸(정원 1)';
+end $$;
+delete from public.availability_slots;
 insert into public.availability_slots (weekday, slot_time, capacity)
 select d, time '10:00', 1 from generate_series(1, 7) d
 union all

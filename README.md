@@ -28,7 +28,7 @@
 | 최신순 목록 · 상세 · 상태 3단계 · 메모 · 날짜/안 읽음 필터 · 삭제 | `components/admin/requests-panel.tsx` |
 | 새 신청 이메일 알림 | `app/api/requests/route.ts` → Resend. 메일엔 학생 정보 없이 링크만 |
 | 완료 건 자동 삭제 / 일괄 삭제 | `pg_cron` 매일 03:00 KST, 보관 기간은 설정에서 변경 / 일괄 삭제 버튼 |
-| 상담 가능 요일·시간 설정 | `상담 시간` 탭 (요일별 시각·정원, 휴무일) |
+| 상담 가능 요일·시간 설정 | `상담 시간` 탭: 월~금 × 9~16시 시작 1시간 칸을 눌러 켜고 끄기(한 칸 1명), 휴무일 |
 | 신청번호로 상태 보기 | `/status` |
 | 장난 신청 막기 | **보류(설계 검토 중)** |
 
@@ -50,7 +50,7 @@
 3. 공개 가입을 끄고, 첫 관리 담당자 계정 등록과 `SUPABASE_SECRET_KEY` 설정을 합니다: [계정 만들기·테스트·인계](docs/account-setup.md).
 4. (선택) 구글 로그인: Authentication → Providers → Google 설정 후 `NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN=true`. 구글 로그인 계정도 위 SQL로 등록해야 들어올 수 있습니다.
 5. Authentication → URL Configuration의 Site URL을 배포 주소로 설정합니다.
-6. 선생님 화면 **상담 시간** 탭에서 요일별 상담 시각을 등록합니다(등록 전에는 학생이 고를 시간이 없습니다).
+6. 기본 시간표(월~금 9~16시 시작, 40칸)는 마이그레이션이 넣어 둡니다. 선생님 화면 **상담 시간** 탭에서 안 되는 칸만 끄면 됩니다.
 
 ### 2. 환경변수
 `.env.local.example` 참고. `NEXT_PUBLIC_` 값만 브라우저에 공개되며, 메일 키(`RESEND_API_KEY`)는 서버 전용입니다. `service_role` 키는 이 프로젝트에서 쓰지 않습니다.

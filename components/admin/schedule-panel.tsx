@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { WEEKDAYS } from "@/lib/constants";
+import { SCHEDULE_HOURS, SCHEDULE_WEEKDAYS, WEEKDAYS, hourToSlotTime } from "@/lib/constants";
 import { formatDate, formatTime, todayKey } from "@/lib/date";
 import { getBrowserClient } from "@/lib/supabase";
 import type { AvailabilitySlot, ClosedDate } from "@/lib/types";
@@ -11,9 +11,7 @@ export function SchedulePanel() {
   const [closed, setClosed] = useState<ClosedDate[]>([]);
   const [error, setError] = useState("");
 
-  const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5]);
-  const [time, setTime] = useState("12:40");
-  const [capacity, setCapacity] = useState(1);
+  const [saving, setSaving] = useState(false);
 
   const [closedDate, setClosedDate] = useState("");
   const [closedNote, setClosedNote] = useState("");
@@ -37,18 +35,51 @@ export function SchedulePanel() {
     return () => window.clearTimeout(task);
   }, [load]);
 
-  async function addSlots(event: React.FormEvent) {
-    event.preventDefault();
-    if (days.length === 0 || !time) return;
-    const rows = days.map((weekday) => ({ weekday, slot_time: time, capacity }));
-    const { error: insertError } = await getBrowserClient()
-      .from("availability_slots").upsert(rows, { onConflict: "weekday,slot_time" });
-    if (insertError) setError("시간을 추가하지 못했어요.");
-    void load();
+  const slotKey = (weekday: number, slotTime: string) => `${weekday}-${slotTime.slice(0, 5)}`;
+  const slotMap = new Map(slots.map((slot) => [slotKey(slot.weekday, slot.slot_time), slot]));
+  const inGrid = (slot: AvailabilitySlot) =>
+    (SCHEDULE_WEEKDAYS as readonly number[]).includes(slot.weekday) &&
+    (SCHEDULE_HOURS as readonly number[]).some((hour) => slotKey(slot.weekday, slot.slot_time) === slotKey(slot.weekday, hourToSlotTime(hour)));
+  const extraSlots = slots.filter((slot) => !inGrid(slot));
+
+  /** 여러 칸을 한 번에 켜거나 끈다. 칸 하나도 같은 함수로 처리한다. */
+  async function setCells(cells: { weekday: number; hour: number }[], on: boolean) {
+    if (saving || cells.length === 0) return;
+    setSaving(true);
+    setError("");
+    const client = getBrowserClient();
+    if (on) {
+      const rows = cells
+        .filter(({ weekday, hour }) => !slotMap.has(slotKey(weekday, hourToSlotTime(hour))))
+        .map(({ weekday, hour }) => ({ weekday, slot_time: hourToSlotTime(hour), capacity: 1 }));
+      if (rows.length) {
+        const { error: insertError } = await client.from("availability_slots").upsert(rows, { onConflict: "weekday,slot_time", ignoreDuplicates: true });
+        if (insertError) setError("저장하지 못했어요. 다시 시도해 주세요.");
+      }
+    } else {
+      const ids = cells
+        .map(({ weekday, hour }) => slotMap.get(slotKey(weekday, hourToSlotTime(hour)))?.id)
+        .filter((id): id is AvailabilitySlot["id"] => id !== undefined);
+      if (ids.length) {
+        const { error: deleteError } = await client.from("availability_slots").delete().in("id", ids);
+        if (deleteError) setError("저장하지 못했어요. 다시 시도해 주세요.");
+      }
+    }
+    await load();
+    setSaving(false);
   }
 
-  async function removeSlot(slot: AvailabilitySlot) {
-    const { error: deleteError } = await getBrowserClient().from("availability_slots").delete().eq("id", slot.id);
+  const isOn = (weekday: number, hour: number) => slotMap.has(slotKey(weekday, hourToSlotTime(hour)));
+  const allCells = SCHEDULE_WEEKDAYS.flatMap((weekday) => SCHEDULE_HOURS.map((hour) => ({ weekday, hour })));
+  const dayCells = (weekday: number) => SCHEDULE_HOURS.map((hour) => ({ weekday, hour }));
+  const hourCells = (hour: number) => SCHEDULE_WEEKDAYS.map((weekday) => ({ weekday, hour }));
+  const toggleGroup = (cells: { weekday: number; hour: number }[]) =>
+    void setCells(cells, !cells.every(({ weekday, hour }) => isOn(weekday, hour)));
+  const onCount = allCells.filter(({ weekday, hour }) => isOn(weekday, hour)).length;
+
+  async function removeExtra() {
+    if (!window.confirm(`시간표 밖의 시간 ${extraSlots.length}개를 지울까요?`)) return;
+    const { error: deleteError } = await getBrowserClient().from("availability_slots").delete().in("id", extraSlots.map((slot) => slot.id));
     if (deleteError) setError("삭제하지 못했어요.");
     void load();
   }
@@ -74,52 +105,58 @@ export function SchedulePanel() {
     <div className="space-y-4">
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-rose-700">{error}</p>}
 
-      <section className="card">
-        <h2 className="font-display text-lg font-bold">요일별 상담 가능 시간</h2>
-        <p className="mt-1 text-sm text-[var(--muted)]">학생은 여기 등록된 시간만 고를 수 있어요. 정원이 차면 그 시간은 학생 화면에서 사라져요.</p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-7">
-          {WEEKDAYS.map((label, index) => {
-            const weekday = index + 1;
-            const daySlots = slots.filter((slot) => slot.weekday === weekday);
-            return (
-              <div key={label} className="rounded-xl bg-[var(--panel)] p-3">
-                <p className="font-bold">{label}</p>
-                {daySlots.length === 0 ? <p className="mt-1 text-xs text-[#8b9386]">없음</p> : (
-                  <ul className="mt-2 space-y-1">
-                    {daySlots.map((slot) => (
-                      <li key={slot.id} className="flex items-center justify-between gap-1 rounded-lg bg-white px-2 py-1 text-sm">
-                        <span>{formatTime(slot.slot_time)}{slot.capacity > 1 && <span className="text-xs text-[#8b9386]"> ·{slot.capacity}명</span>}</span>
-                        <button type="button" aria-label={`${label} ${formatTime(slot.slot_time)} 삭제`} onClick={() => void removeSlot(slot)}
-                          className="size-7 rounded-md text-[#8b9386] hover:bg-rose-50 hover:text-rose-600">✕</button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            );
-          })}
+      <section className="card p-4 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-lg font-bold">상담 가능 시간</h2>
+            <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
+              칸을 누르면 바로 저장돼요. <strong className="text-[var(--brand-deep)]">초록 칸</strong>만 학생이 고를 수 있어요. <br className="hidden sm:inline" />
+              요일이나 시간을 누르면 그 줄 전체를 켜고 꺼요. 한 칸에 학생 1명(1교시)이에요.
+            </p>
+          </div>
+          <div className="flex gap-2 text-sm">
+            <button type="button" disabled={saving} onClick={() => void setCells(allCells, true)} className="btn-ghost min-h-10 px-3">전체 켜기</button>
+            <button type="button" disabled={saving} onClick={() => { if (window.confirm("모든 시간을 끌까요? 학생이 신청할 수 없게 돼요.")) void setCells(allCells, false); }} className="btn-ghost min-h-10 px-3">전체 끄기</button>
+          </div>
         </div>
 
-        <form onSubmit={addSlots} className="mt-5 space-y-3 rounded-xl border border-[var(--line)] p-4">
-          <p className="font-semibold">시간 추가</p>
-          <div className="flex flex-wrap gap-2">
-            {WEEKDAYS.map((label, index) => {
-              const weekday = index + 1;
-              const on = days.includes(weekday);
-              return (
-                <button key={label} type="button" aria-pressed={on}
-                  onClick={() => setDays(on ? days.filter((day) => day !== weekday) : [...days, weekday])}
-                  className={`chip min-h-10 w-11 px-0 text-sm ${on ? "chip-on" : ""}`}>{label}</button>
-              );
-            })}
+        <div className={`mt-4 grid grid-cols-[3.9rem_repeat(5,minmax(0,1fr))] gap-1.5 sm:grid-cols-[6rem_repeat(5,minmax(0,1fr))] sm:gap-2 ${saving ? "opacity-70" : ""}`}
+          role="grid" aria-label="상담 가능 시간표" aria-busy={saving}>
+          <span aria-hidden />
+          {SCHEDULE_WEEKDAYS.map((weekday) => (
+            <button key={weekday} type="button" disabled={saving} onClick={() => toggleGroup(dayCells(weekday))}
+              aria-label={`${WEEKDAYS[weekday - 1]}요일 전체 켜기/끄기`}
+              className="font-display min-h-10 rounded-lg text-[15px] font-bold hover:bg-[var(--panel)]">{WEEKDAYS[weekday - 1]}</button>
+          ))}
+          {SCHEDULE_HOURS.map((hour) => (
+            <div key={hour} role="row" className="contents">
+              <button type="button" disabled={saving} onClick={() => toggleGroup(hourCells(hour))}
+                aria-label={`${formatTime(hourToSlotTime(hour))} 전체 켜기/끄기`}
+                className="min-h-11 rounded-lg pr-1 text-right text-[13px] leading-tight whitespace-nowrap text-[var(--muted)] hover:bg-[var(--panel)] sm:text-sm">
+                {formatTime(hourToSlotTime(hour)).replace(":00", "시")}
+              </button>
+              {SCHEDULE_WEEKDAYS.map((weekday) => {
+                const on = isOn(weekday, hour);
+                return (
+                  <button key={weekday} type="button" role="gridcell" aria-pressed={on} disabled={saving}
+                    aria-label={`${WEEKDAYS[weekday - 1]} ${formatTime(hourToSlotTime(hour))} ${on ? "가능" : "닫힘"}`}
+                    onClick={() => void setCells([{ weekday, hour }], !on)}
+                    className={`min-h-11 rounded-lg border text-[13px] transition active:scale-[0.97] sm:text-sm ${on ? "border-[var(--brand)] bg-[var(--brand)] font-bold text-white" : "border-[var(--line)] bg-white text-[#a3aa9f] hover:border-[var(--sage)]"}`}>
+                    {on ? "가능" : "닫힘"}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-right text-sm text-[var(--muted)]" aria-live="polite">{saving ? "저장 중…" : `열린 칸 ${onCount}개 / ${allCells.length}개`}</p>
+
+        {extraSlots.length > 0 && (
+          <div className="panel mt-4 flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
+            <span>시간표 밖에 예전에 등록한 시간 {extraSlots.length}개가 있어요(학생에게 보임).</span>
+            <button type="button" onClick={() => void removeExtra()} className="min-h-9 rounded-lg px-2 font-semibold text-rose-600 hover:bg-rose-50">모두 지우기</button>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="text-sm">시작 시각<input type="time" step={300} className="field mt-1 w-36" value={time} onChange={(event) => setTime(event.target.value)} required /></label>
-            <label className="text-sm">정원<input type="number" min={1} max={20} className="field mt-1 w-24" value={capacity} onChange={(event) => setCapacity(Math.min(20, Math.max(1, Number(event.target.value) || 1)))} /></label>
-            <button type="submit" className="min-h-12 rounded-xl bg-[var(--brand)] px-5 font-bold text-white">추가</button>
-          </div>
-          <p className="text-xs text-[var(--muted)]">같은 요일·시각이 이미 있으면 정원만 바뀌어요.</p>
-        </form>
+        )}
       </section>
 
       <section className="card">

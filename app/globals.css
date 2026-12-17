@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+:root {
+  --brand: #1f4e9c;
+  color-scheme: light;
+}
+
+html, body {
+  background: #f4f6fb;
+  color: #0f172a;
+  -webkit-text-size-adjust: 100%;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+}
+
+input, textarea, select, button { font: inherit; }
+/* iOS 확대 방지: 입력칸 글자는 16px 이상 */
+input, textarea, select { font-size: 16px; }
+
+.safe-top { padding-top: max(env(safe-area-inset-top), 1.25rem); }
+.safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 1.25rem); }
+
+.card { @apply rounded-2xl bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.06)]; }
+.chip { @apply min-h-12 rounded-xl border border-slate-200 bg-white px-3 text-[15px] font-semibold text-slate-700 transition active:scale-[0.98]; }
+.chip-on { @apply border-[var(--brand)] bg-[var(--brand)] text-white; }
+.btn-primary { @apply min-h-14 w-full rounded-2xl bg-[var(--brand)] px-5 text-[17px] font-bold text-white transition active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300; }
+.field { @apply min-h-12 w-full rounded-xl border border-slate-200 bg-white px-4 placeholder:text-slate-300 focus:border-[var(--brand)] focus:outline-none; }

@@ -1,1 +1,74 @@
-# boin_reservation
+# 보인고 상담실 (boin_reservation)
+
+학생은 포스터 QR로 로그인 없이 상담을 신청하고, 선생님은 주소와 계정만으로 어디서나 신청을 확인·관리하는 사이트입니다.
+
+| 화면 | 주소 | 대상 |
+|---|---|---|
+| 상담 신청 | `/` | 학생 (QR) |
+| 신청 확인 | `/status` | 학생 (신청번호로 상태 조회) |
+| 선생님 화면 | `/admin` | 상담 선생님 (로그인 필요) |
+
+- 스택: Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth, RLS, pg_cron) · Vercel
+- 선생님용 사용 안내: [docs/teacher-guide.md](docs/teacher-guide.md)
+
+## 요구사항 대응표
+
+| 요구사항 | 구현 |
+|---|---|
+| QR → 앱·로그인 없이 신청 | `/` 정적 페이지, 학생은 계정 없음 |
+| 이름 · 학년/반 · 희망 일시(선택지) · 주제(선택) · 하고 싶은 말(선택) | `components/request-form.tsx` |
+| 완료 화면에 신청번호 + 긴급 안내(Wee Class / 1388 / 109) | 무작위 8자리 신청번호, `tel:` 링크 |
+| 학생은 남의 신청을 못 봄 | 테이블 직접 접근 차단, 함수 4개만 공개 (아래 보안 구조) |
+| 선생님: 설치 없이 주소 + 비밀번호(또는 구글) | Supabase Auth + `admin_users` 화이트리스트 |
+| 최신순 목록 · 상세 · 상태 3단계 · 메모 · 날짜/안 읽음 필터 · 삭제 | `components/admin/requests-panel.tsx` |
+| 새 신청 이메일 알림 | `app/api/requests/route.ts` → Resend. 메일엔 학생 정보 없이 링크만 |
+| 완료 건 자동 삭제 / 일괄 삭제 | `pg_cron` 매일 03:00 KST, 보관 기간은 설정에서 변경 / 일괄 삭제 버튼 |
+| 상담 가능 요일·시간 설정 | `상담 시간` 탭 (요일별 시각·정원, 휴무일) |
+| 신청번호로 상태 보기 | `/status` |
+| 장난 신청 막기 | **보류(설계 검토 중)** |
+
+## 보안 구조
+
+- 학생(anon 키)은 어떤 테이블도 직접 읽거나 쓰지 못합니다. 실행 가능한 함수는 `get_public_settings`, `get_available_slots`, `create_request`, `get_request_status` 네 개뿐입니다.
+- `get_request_status`는 신청번호가 정확히 맞을 때 **상태와 희망 일시만** 돌려줍니다. 신청번호는 혼동 문자를 뺀 31자 × 8자리(약 8,500억 가지)라 순서대로 대입해 남의 신청을 찾을 수 없습니다.
+- 로그인만으로는 관리자가 아닙니다. `admin_users`에 등록된 계정만 RLS를 통과합니다.
+- 선생님도 학생이 쓴 내용(이름·학년·내용 등)은 수정할 수 없고 상태·메모·읽음 표시만 바꿀 수 있습니다(컬럼 단위 권한).
+- 같은 시간 칸에 동시에 신청이 몰려도 advisory lock으로 정원을 넘지 않습니다.
+- 모든 페이지에 `noindex`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`를 적용합니다.
+
+## 설정 순서
+
+### 1. Supabase
+1. 새 프로젝트 생성, Region은 **Northeast Asia (Seoul)**.
+2. SQL Editor에서 `supabase/migrations/` 파일을 이름 순서대로 실행합니다.
+3. **Authentication → Users → Add user**로 선생님 계정을 만든 뒤 등록합니다.
+   ```sql
+   insert into public.admin_users (user_id)
+   select id from auth.users where email = '선생님@이메일'
+   on conflict do nothing;
+   ```
+4. (선택) 구글 로그인: Authentication → Providers → Google 설정 후 `NEXT_PUBLIC_ENABLE_GOOGLE_LOGIN=true`. 구글 로그인 계정도 위 SQL로 등록해야 들어올 수 있습니다.
+5. Authentication → URL Configuration의 Site URL을 배포 주소로 설정합니다.
+6. 선생님 화면 **상담 시간** 탭에서 요일별 상담 시각을 등록합니다(등록 전에는 학생이 고를 시간이 없습니다).
+
+### 2. 환경변수
+`.env.local.example` 참고. `NEXT_PUBLIC_` 값만 브라우저에 공개되며, 메일 키(`RESEND_API_KEY`)는 서버 전용입니다. `service_role` 키는 이 프로젝트에서 쓰지 않습니다.
+
+### 3. 로컬 실행
+```bash
+npm install
+npm run dev
+```
+Supabase 값이 없으면 학생 화면은 미리보기 모드(가짜 시간표)로 열립니다.
+
+### 4. 검사
+```bash
+npm run check      # 타입 검사 + 빌드
+npm run test:db    # 로컬 Postgres에 마이그레이션 적용 후 보안 테스트
+```
+
+### 5. Vercel 배포
+GitHub 저장소를 Vercel에 연결하고 환경변수를 넣으면 `main` push마다 자동 배포됩니다.
+
+## 운영 시 알아 둘 것
+- Supabase 무료 요금제는 약 1주일간 활동이 없으면 프로젝트가 일시정지됩니다. 선생님께 고지하고(선생님 화면 설정 탭과 안내서에 적어 둠), 정지되면 대시보드에서 Restore 합니다.

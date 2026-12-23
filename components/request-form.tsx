@@ -260,7 +260,7 @@ function Done({ completed }: { completed: Completed }) {
     <>
       <SiteHeader />
       <main className="mx-auto max-w-2xl space-y-8 px-5 safe-bottom">
-        <Hero title="신청이 완료됐어요." subtitle="선생님이 확인하면 상태가 바뀌어요." />
+        <Hero title="신청이 완료됐어요." subtitle="선생님이 확정하면 상태가 바뀌어요." />
         <section className="card text-center sm:p-8">
           <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[var(--brand-soft)] text-2xl text-[var(--brand-deep)]">✓</div>
           <p className="font-display mt-4 text-[17px] font-bold">{formatDate(completed.slotDate)} {formatTime(completed.slotTime)}</p>
@@ -275,7 +275,7 @@ function Done({ completed }: { completed: Completed }) {
               {copied ? "복사했어요" : "번호 복사"}
             </button>
             <p className="mt-3 text-sm leading-6 text-[var(--muted)]">
-              번호를 캡처하거나 적어 두세요.<br />이 번호로 선생님이 확인했는지 볼 수 있어요.
+              번호를 캡처하거나 적어 두세요.<br />이 번호로 상담이 확정됐는지 볼 수 있어요.
             </p>
           </div>
           <Link href={`/status?code=${completed.code}`} className="link mt-6 inline-block">신청 상태 보러 가기 →</Link>

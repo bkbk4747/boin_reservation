@@ -14,9 +14,9 @@ export function topicLabel(value: string | null | undefined) {
 }
 
 export const STATUSES = [
-  { value: "new", label: "새 신청", studentLabel: "접수됨", studentDetail: "선생님이 곧 확인할 거예요." },
-  { value: "checked", label: "확인함", studentLabel: "선생님이 확인했어요", studentDetail: "희망한 시간에 Wee Class로 와 주세요." },
-  { value: "done", label: "상담 완료", studentLabel: "상담 완료", studentDetail: "이야기 나눠 줘서 고마워요. 언제든 다시 신청할 수 있어요." },
+  { value: "new", label: "확정 대기", studentStep: "접수됨", studentLabel: "접수됨", studentDetail: "선생님의 확정을 기다리고 있어요." },
+  { value: "checked", label: "상담 확정", studentStep: "상담 확정", studentLabel: "상담이 확정됐어요", studentDetail: "희망한 시간에 Wee Class로 와 주세요." },
+  { value: "done", label: "상담 완료", studentStep: "상담 완료", studentLabel: "상담 완료", studentDetail: "이야기 나눠 줘서 고마워요. 언제든 다시 신청할 수 있어요." },
 ] as const;
 
 export type StatusValue = (typeof STATUSES)[number]["value"];

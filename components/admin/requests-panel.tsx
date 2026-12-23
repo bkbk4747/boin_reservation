@@ -14,43 +14,38 @@ const STATUS_STYLE: Record<StatusValue, string> = {
   done: "bg-[var(--brand-soft)] text-[var(--brand-deep)]",
 };
 
-/** 상태 저장. 확인함·상담 완료로 바꾸면 읽은 것으로도 표시한다. */
 async function saveStatus(item: CounselingRequest, next: StatusValue) {
-  const patch: { status: StatusValue; read_at?: string } = { status: next };
-  if (next !== "new" && !item.read_at) patch.read_at = new Date().toISOString();
-  const { data, error } = await getBrowserClient().from("requests").update(patch).eq("id", item.id).select().single();
+  const { data, error } = await getBrowserClient().from("requests").update({ status: next }).eq("id", item.id).select().single();
   return error ? null : (data as CounselingRequest);
 }
 
 export function RequestsPanel() {
   const [items, setItems] = useState<CounselingRequest[]>([]);
-  const [unreadCount, setUnreadCount] = useState(0);
+  const [waitingCount, setWaitingCount] = useState(0);
   const [status, setStatus] = useState<StatusFilter>("all");
-  const [unreadOnly, setUnreadOnly] = useState(false);
   const [date, setDate] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<CounselingRequest | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
 
+  const loadWaitingCount = useCallback(async () => {
+    const { count, error: countError } = await getBrowserClient().from("requests").select("id", { count: "exact", head: true }).eq("status", "new");
+    if (!countError) setWaitingCount(count ?? 0);
+  }, []);
+
   const load = useCallback(async () => {
-    const client = getBrowserClient();
-    let query = client.from("requests").select("*").order("created_at", { ascending: false }).limit(500);
+    let query = getBrowserClient().from("requests").select("*").order("created_at", { ascending: false }).limit(500);
     if (status !== "all") query = query.eq("status", status);
-    if (unreadOnly) query = query.is("read_at", null);
     if (date) query = query.eq("slot_date", date);
-    const [list, unread] = await Promise.all([
-      query,
-      client.from("requests").select("id", { count: "exact", head: true }).is("read_at", null),
-    ]);
+    const [list] = await Promise.all([query, loadWaitingCount()]);
     if (list.error) setError("목록을 불러오지 못했어요.");
     else {
       setError("");
       setItems(list.data as CounselingRequest[]);
     }
-    setUnreadCount(unread.count ?? 0);
     setLoading(false);
-  }, [status, unreadOnly, date]);
+  }, [status, date, loadWaitingCount]);
 
   useEffect(() => {
     const first = window.setTimeout(() => void load(), 0);
@@ -59,20 +54,6 @@ export function RequestsPanel() {
     window.addEventListener("focus", onFocus);
     return () => { window.clearTimeout(first); window.clearInterval(timer); window.removeEventListener("focus", onFocus); };
   }, [load]);
-
-  async function open(item: CounselingRequest) {
-    setSelected(item);
-    if (!item.read_at) {
-      const readAt = new Date().toISOString();
-      const { error: updateError } = await getBrowserClient().from("requests").update({ read_at: readAt }).eq("id", item.id);
-      if (!updateError) {
-        const updated = { ...item, read_at: readAt };
-        setSelected(updated);
-        setItems((current) => current.map((row) => (row.id === item.id ? updated : row)));
-        setUnreadCount((count) => Math.max(0, count - 1));
-      }
-    }
-  }
 
   async function changeRowStatus(item: CounselingRequest, next: StatusValue) {
     if (item.status === next || savingId) return;
@@ -86,7 +67,7 @@ export function RequestsPanel() {
     setError("");
     // 필터에 안 맞게 돼도 다음 새로고침까지는 남겨 둔다(잘못 눌렀을 때 바로 되돌릴 수 있게).
     setItems((current) => current.map((row) => (row.id === updated.id ? updated : row)));
-    if (!item.read_at && updated.read_at) setUnreadCount((count) => Math.max(0, count - 1));
+    void loadWaitingCount();
   }
 
   async function purgeDone() {
@@ -101,10 +82,10 @@ export function RequestsPanel() {
     <div className="space-y-3">
       <section className="card space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-sm font-bold">안 읽은 신청 <span className="text-rose-600">{unreadCount}</span>건</span>
+          <span className="mr-1 text-sm font-bold">확정 대기 <span className="text-rose-600">{waitingCount}</span>건</span>
           <label className="ml-auto flex min-h-10 items-center gap-2 text-sm font-semibold">
-            <input type="checkbox" className="size-5 accent-[var(--brand)]" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />
-            안 읽은 것만
+            <input type="checkbox" className="size-5 accent-[var(--brand)]" checked={status === "new"} onChange={(event) => setStatus(event.target.checked ? "new" : "all")} />
+            확정 대기만 보기
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -131,11 +112,10 @@ export function RequestsPanel() {
           <ul className="divide-y divide-[#ecefe7]">
             {items.map((item) => (
               <li key={item.id} className="sm:flex sm:items-center">
-                <button type="button" onClick={() => void open(item)} className="flex w-full min-w-0 items-start gap-3 px-4 py-3 text-left hover:bg-[var(--panel)] sm:flex-1">
-                  <span aria-label={item.read_at ? "읽음" : "안 읽음"} className={`mt-2 size-2 shrink-0 rounded-full ${item.read_at ? "bg-transparent" : "bg-rose-500"}`} />
+                <button type="button" onClick={() => setSelected(item)} className="flex w-full min-w-0 items-start gap-3 px-4 py-3 text-left hover:bg-[var(--panel)] sm:flex-1">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <strong className={item.read_at ? "font-semibold" : "font-extrabold"}>{item.student_name}</strong>
+                      <strong className="font-bold">{item.student_name}</strong>
                       <span className="text-sm text-[var(--muted)]">{item.grade}학년 {item.class_no}반</span>
                       <span className={`rounded-md px-2 py-0.5 text-xs font-bold ${STATUS_STYLE[item.status]}`}>{statusInfo(item.status).label}</span>
                     </span>
@@ -169,10 +149,12 @@ export function RequestsPanel() {
           onChanged={(updated) => {
             setSelected(updated);
             setItems((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+            void loadWaitingCount();
           }}
           onDeleted={(id) => {
             setSelected(null);
             setItems((current) => current.filter((row) => row.id !== id));
+            void loadWaitingCount();
           }}
         />
       )}

@@ -68,7 +68,7 @@ export function StatusLookup() {
     <>
       <SiteHeader />
       <main className="mx-auto max-w-2xl space-y-8 px-5 safe-bottom">
-        <Hero title="신청 내역 확인" subtitle="신청번호로 선생님이 확인했는지 볼 수 있어요."
+        <Hero title="신청 내역 확인" subtitle="신청번호로 상담이 확정됐는지 볼 수 있어요."
           action={<Link href="/" className="link text-[16px]">← 상담 신청으로</Link>} />
 
         <section aria-labelledby="lookup">
@@ -102,7 +102,7 @@ export function StatusLookup() {
             <ol className="mt-6 grid grid-cols-3 gap-2 text-center text-[13px] sm:text-sm">
               {STATUSES.map((item, index) => (
                 <li key={item.value} className={`rounded-lg py-2.5 ${index <= step ? "bg-[var(--brand)] font-bold text-white" : "bg-[var(--panel)] text-[var(--muted)]"}`}>
-                  {item.studentLabel.replace("선생님이 ", "")}
+                  {item.studentStep}
                 </li>
               ))}
             </ol>

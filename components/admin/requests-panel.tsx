@@ -14,6 +14,14 @@ const STATUS_STYLE: Record<StatusValue, string> = {
   done: "bg-[var(--brand-soft)] text-[var(--brand-deep)]",
 };
 
+/** 상태 저장. 확인함·상담 완료로 바꾸면 읽은 것으로도 표시한다. */
+async function saveStatus(item: CounselingRequest, next: StatusValue) {
+  const patch: { status: StatusValue; read_at?: string } = { status: next };
+  if (next !== "new" && !item.read_at) patch.read_at = new Date().toISOString();
+  const { data, error } = await getBrowserClient().from("requests").update(patch).eq("id", item.id).select().single();
+  return error ? null : (data as CounselingRequest);
+}
+
 export function RequestsPanel() {
   const [items, setItems] = useState<CounselingRequest[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -23,6 +31,7 @@ export function RequestsPanel() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<CounselingRequest | null>(null);
+  const [savingId, setSavingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const client = getBrowserClient();
@@ -63,6 +72,21 @@ export function RequestsPanel() {
         setUnreadCount((count) => Math.max(0, count - 1));
       }
     }
+  }
+
+  async function changeRowStatus(item: CounselingRequest, next: StatusValue) {
+    if (item.status === next || savingId) return;
+    setSavingId(item.id);
+    const updated = await saveStatus(item, next);
+    setSavingId(null);
+    if (!updated) {
+      setError(`${item.student_name} 학생의 상태를 바꾸지 못했어요. 다시 눌러 주세요.`);
+      return;
+    }
+    setError("");
+    // 필터에 안 맞게 돼도 다음 새로고침까지는 남겨 둔다(잘못 눌렀을 때 바로 되돌릴 수 있게).
+    setItems((current) => current.map((row) => (row.id === updated.id ? updated : row)));
+    if (!item.read_at && updated.read_at) setUnreadCount((count) => Math.max(0, count - 1));
   }
 
   async function purgeDone() {
@@ -106,8 +130,8 @@ export function RequestsPanel() {
         ) : (
           <ul className="divide-y divide-[#ecefe7]">
             {items.map((item) => (
-              <li key={item.id}>
-                <button type="button" onClick={() => void open(item)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-[var(--panel)]">
+              <li key={item.id} className="sm:flex sm:items-center">
+                <button type="button" onClick={() => void open(item)} className="flex w-full min-w-0 items-start gap-3 px-4 py-3 text-left hover:bg-[var(--panel)] sm:flex-1">
                   <span aria-label={item.read_at ? "읽음" : "안 읽음"} className={`mt-2 size-2 shrink-0 rounded-full ${item.read_at ? "bg-transparent" : "bg-rose-500"}`} />
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -119,6 +143,13 @@ export function RequestsPanel() {
                     <span className="mt-0.5 block text-xs text-[#8b9386]">신청 {formatDateTime(item.created_at)}</span>
                   </span>
                 </button>
+                <div role="group" aria-label={`${item.student_name} 상태 변경`} className="grid shrink-0 grid-cols-3 gap-2 px-4 pb-4 sm:w-80 sm:py-3 sm:pl-2">
+                  {STATUSES.map((option) => (
+                    <button key={option.value} type="button" aria-pressed={item.status === option.value} disabled={savingId === item.id}
+                      onClick={() => void changeRowStatus(item, option.value)}
+                      className={`chip min-h-11 whitespace-nowrap px-1 text-sm disabled:opacity-60 ${item.status === option.value ? "chip-on" : ""}`}>{option.label}</button>
+                  ))}
+                </div>
               </li>
             ))}
           </ul>
@@ -166,9 +197,9 @@ function Detail({ item, onClose, onChanged, onDeleted }: {
   }, [onClose]);
 
   async function changeStatus(next: StatusValue) {
-    const { data, error } = await client.from("requests").update({ status: next }).eq("id", item.id).select().single();
-    if (error) setNotice("상태를 바꾸지 못했어요.");
-    else { onChanged(data as CounselingRequest); setNotice(""); }
+    const updated = await saveStatus(item, next);
+    if (!updated) setNotice("상태를 바꾸지 못했어요.");
+    else { onChanged(updated); setNotice(""); }
   }
 
   async function saveMemo() {
